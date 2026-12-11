@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketTitan</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MDQsMzMwKSByb3RhdGUoMjIpIHNjYWxlKDEuNDUpIj48bWFzayBpZD0iaWNtIj48cGF0aCBkPSJNIC0xMSwwIEwgLTI1LC0xMjAgUSAtMjgsLTE1MCAwLC0xNTAgUSAyOCwtMTUwIDI1LC0xMjAgTCAxMSwwIFEgMCw5IC0xMSwwIFoiIGZpbGw9IndoaXRlIi8+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTEyMiIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSIyNiIgY3k9Ii0xMDIiIHI9IjkiIGZpbGw9IndoaXRlIi8+PGNpcmNsZSBjeD0iLTIxIiBjeT0iLTcyIiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE0OCIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSIyMiIgY3k9Ii01MCIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSIyIiBjeT0iLTExMCIgcj0iNyIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSItNiIgY3k9Ii01OCIgcj0iNiIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSI4IiBjeT0iLTgwIiByPSI1IiBmaWxsPSJ3aGl0ZSIvPjwvbWFzaz48cGF0aCBkPSJNIC0xMSwwIEwgLTI1LC0xMjAgUSAtMjgsLTE1MCAwLC0xNTAgUSAyOCwtMTUwIDI1LC0xMjAgTCAxMSwwIFEgMCw5IC0xMSwwIFoiIGZpbGw9IiNmMjhjMjgiLz48Y2lyY2xlIGN4PSItMjUiIGN5PSItMTIyIiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iMjYiIGN5PSItMTAyIiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iLTIxIiBjeT0iLTcyIiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iMTAiIGN5PSItMTQ4IiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iMjIiIGN5PSItNTAiIHI9IjkiIGZpbGw9IiNmMjhjMjgiLz48Y2lyY2xlIGN4PSIyIiBjeT0iLTExMCIgcj0iNyIgZmlsbD0iI2YyOGMyOCIvPjxjaXJjbGUgY3g9Ii02IiBjeT0iLTU4IiByPSI2IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iOCIgY3k9Ii04MCIgcj0iNSIgZmlsbD0iI2YyOGMyOCIvPjxnIG1hc2s9InVybCgjaWNtKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNi4xMywxLjg0KSI+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTIwIFEgLTI4LC0xNTAgMCwtMTUwIFEgMjgsLTE1MCAyNSwtMTIwIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZDk3MDFhIi8+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTEyMiIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iLTEwMiIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii03MiIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE0OCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iLTUwIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PGNpcmNsZSBjeD0iMiIgY3k9Ii0xMTAiIHI9IjciIGZpbGw9IiNkOTcwMWEiLz48Y2lyY2xlIGN4PSItNiIgY3k9Ii01OCIgcj0iNiIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjgiIGN5PSItODAiIHI9IjUiIGZpbGw9IiNkOTcwMWEiLz48L2c+PC9nPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMTQsMjA0KSBzY2FsZSgxLjMpIj48cGF0aCBkPSJNIC03OCwtNTQgQyAtOTgsLTkwIC04NiwtMTI0IC01OCwtMTM4IEMgLTY0LC0xMTQgLTU2LC05MiAtMzgsLTcyIFoiIGZpbGw9IiNmN2VkZDgiIHN0cm9rZT0iI2Y3ZWRkOCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTSA3OCwtNTQgQyA5OCwtOTAgODYsLTEyNCA1OCwtMTM4IEMgNjQsLTExNCA1NiwtOTIgMzgsLTcyIFoiIGZpbGw9IiNmN2VkZDgiIHN0cm9rZT0iI2Y3ZWRkOCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTSAtODgsLTIyIEwgLTEzMCwtMjQgTCAtOTQsMTggWiIgZmlsbD0iI2YyOGMyOCIgc3Ryb2tlPSIjZjI4YzI4IiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTSA4OCwtMjIgTCAxMzAsLTI0IEwgOTQsMTggWiIgZmlsbD0iI2Q5NzAxYSIgc3Ryb2tlPSIjZDk3MDFhIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNsaXBQYXRoIGlkPSJoaSI+PGVsbGlwc2Ugcng9IjEwMCIgcnk9IjkwIi8+PC9jbGlwUGF0aD48ZWxsaXBzZSByeD0iMTAwIiByeT0iOTAiIGZpbGw9IiNkOTcwMWEiLz48ZWxsaXBzZSBjeD0iLTEyIiBjeT0iLTEyIiByeD0iMTAwIiByeT0iOTAiIGZpbGw9IiNmMjhjMjgiIGNsaXAtcGF0aD0idXJsKCNoaSkiLz48ZWxsaXBzZSBjeD0iLTM4IiBjeT0iLTYiIHJ4PSIxNyIgcnk9IjIxIiBmaWxsPSIjMTQxNzFkIi8+PGNpcmNsZSBjeD0iLTQ0IiBjeT0iLTE0IiByPSI2LjUiIGZpbGw9IiNmN2VkZDgiLz48ZWxsaXBzZSBjeD0iMzgiIGN5PSItNiIgcng9IjE3IiByeT0iMjEiIGZpbGw9IiMxNDE3MWQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9Ii0xNCIgcj0iNi41IiBmaWxsPSIjZjdlZGQ4Ii8+PHBhdGggZD0iTSAtMTIsMzUgSCAxMyBMIDEsNjYgWiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PG1hc2sgaWQ9ImlwbSI+PHBhdGggZD0iTSA1NiwyOTIgSCA0MzIgUSA0NDgsMjkyIDQ0OCwzMDggViA0MDIgUSA0NDgsNDI0IDQyOCw0MzIgTCAyNzAsNDk0IFEgMjQ2LDUwMiAyMjIsNDk0IEwgNjAsNDMyIFEgNDAsNDI0IDQwLDQwMiBWIDMwOCBRIDQwLDI5MiA1NiwyOTIgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSA1NiwyOTIgSCA0MzIgUSA0NDgsMjkyIDQ0OCwzMDggViA0MDIgUSA0NDgsNDI0IDQyOCw0MzIgTCAyNzAsNDk0IFEgMjQ2LDUwMiAyMjIsNDk0IEwgNjAsNDMyIFEgNDAsNDI0IDQwLDQwMiBWIDMwOCBRIDQwLDI5MiA1NiwyOTIgWiIgZmlsbD0iIzIyNTViOCIvPjxnIG1hc2s9InVybCgjaXBtKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTEzLC0xMSkiPjxwYXRoIGQ9Ik0gNTYsMjkyIEggNDMyIFEgNDQ4LDI5MiA0NDgsMzA4IFYgNDAyIFEgNDQ4LDQyNCA0MjgsNDMyIEwgMjcwLDQ5NCBRIDI0Niw1MDIgMjIyLDQ5NCBMIDYwLDQzMiBRIDQwLDQyNCA0MCw0MDIgViAzMDggUSA0MCwyOTIgNTYsMjkyIFoiIGZpbGw9IiMyZjZmZTAiLz48L2c+PC9nPjxwYXRoIGQ9Ik0gNzYsMzQ2IEggNDA0IiBzdHJva2U9IiNmMjhjMjgiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPg0KPC9zdmc+DQo=">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0e12; --card: #161a21; --ink: #e9ecf1; --mute: #98a1b0; --line: #262c36; --soft: #1d222b;
+    --brand: #f28c28; --blue: #2f6fe0;
+    --good: #0aac23; --amber: #d28e05; --red: #eb6263; --link: #338ced; --think: #9887ef;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  header { display: flex; align-items: center; gap: 14px; padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+  header h1 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 8px; letter-spacing: .2px; }
+  header h1 img { width: 38px; height: 38px; }
+  header .model { font-size: 14px; color: var(--mute); padding-left: 14px; border-left: 1px solid var(--line); }
+  header .model b { color: var(--ink); font-weight: 600; }
+  .pill { margin-left: auto; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mute); }
+  .pill.ready::before { background: var(--good); } .pill.reading::before { background: var(--amber); }
+  .pill.writing::before, .pill.thinking::before { background: var(--link); animation: pulse 1.2s ease-in-out infinite; }
+  .pill.off::before { background: var(--red); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  main { padding: 14px 16px 10px; display: grid; gap: 12px; grid-template-columns: repeat(12, 1fr); max-width: 1180px; margin: 0 auto; transition: opacity .3s; }
+  main.offline { opacity: .5; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  .card h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--mute); margin: 0 0 10px; font-weight: 650; }
+  .w12 { grid-column: span 12; } .w8 { grid-column: span 8; } .w4 { grid-column: span 4; }
+  @media (max-width: 900px) { .w8, .w4 { grid-column: span 12; } }
+  @media (max-width: 520px) { main { padding: 10px 8px; } header { padding: 6px 10px; } header .model { border: 0; padding: 0; } }
+  .big { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .big .u { font-size: 15px; font-weight: 500; color: var(--mute); margin-left: 5px; }
+  .head { font-size: 24px; font-weight: 700; line-height: 1.2; }
+  .head.mem { font-size: 20px; }
+  .sub { color: var(--mute); margin-top: 3px; }
+  .sub b, .rows b { color: var(--ink); font-weight: 600; }
+  .na { color: var(--mute); font-style: italic; }
+  .rows { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; margin-top: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .rows > :nth-child(odd) { color: var(--mute); white-space: nowrap; }
+  .rows > :nth-child(even) { text-align: right; }
+  .status { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; align-items: end; }
+  .status .meta { color: var(--mute); font-size: 14px; text-align: right; }
+  .status .meta b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 700px) { .status { grid-template-columns: 1fr; } .status .meta { text-align: left; } }
+  .track { height: 8px; border-radius: 4px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; margin-top: 10px; }
+  .track > div { height: 100%; width: 0; border-radius: 4px; transition: width .5s; }
+  #prog > div { background: var(--amber); }
+  #membar > div { background: var(--brand); }
+  .light { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 10px; border-radius: 9px; background: var(--soft); font-size: 14px; }
+  .lamp { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--mute); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mute) 25%, transparent); }
+  .lamp.normal { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+  .lamp.warn { background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 25%, transparent); }
+  .lamp.critical { background: var(--red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 25%, transparent); }
+  .tw { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2), th:nth-child(3), td:nth-child(3) { text-align: left; }
+  th { color: var(--mute); font-weight: 600; font-size: 12.5px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  .empty { color: var(--mute); padding: 10px 0 2px; }
+  .addr { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+  .setup-group { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 14px 0 2px; }
+  .setup { border-top: 1px solid var(--line); padding: 9px 0 2px; margin-top: 9px; }
+  .setup .top { display: flex; align-items: center; gap: 8px; }
+  .setup .name { font-weight: 600; } .setup .what { color: var(--mute); font-size: 13px; }
+  .setup .btns { margin-left: auto; display: flex; gap: 6px; }
+  button { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--mute); } button.done { border-color: var(--good); color: var(--good); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  pre { margin: 8px 0 0; padding: 8px 10px; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; font: 12.5px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+  .conn { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 6px; margin-left: auto; white-space: nowrap; color: var(--mute); box-shadow: inset 0 0 0 1px var(--line); }
+  .conn.live { color: var(--good); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 45%, transparent); }
+  .conn.bad { color: var(--red); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 45%, transparent); }
+  .conn + .pill { margin-left: 0; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 22px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+  .facts .k { color: var(--mute); font-size: 12.5px; }
+  .facts .track { margin-top: 5px; height: 5px; }
+  #ctxbar > div { background: var(--link); }
+  @media (max-width: 700px) { .facts { grid-template-columns: 1fr; } }
+  .hint { margin-top: 10px; padding: 7px 10px; border-radius: 8px; font-size: 14px; background: color-mix(in srgb, var(--amber) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent); }
+  .hint.bad { background: color-mix(in srgb, var(--red) 12%, var(--card)); border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+  .spark { display: block; width: 100%; height: 30px; margin-top: 6px; }
+  .spark polyline { fill: none; stroke: var(--link); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .spark .area { fill: color-mix(in srgb, var(--link) 14%, transparent); stroke: none; }
+  .totals { color: var(--mute); font-size: 13.5px; margin: -4px 0 8px; }
+  .totals b { color: var(--ink); font-weight: 600; }
+  .u { color: var(--mute); font-size: 13px; }
+  .ok { color: var(--good); } .warnc { color: var(--amber); } .badc { color: var(--red); }
+  .ssd { flex-wrap: wrap; row-gap: 4px; }
+  .ssd .sep { color: var(--line); }
+  .ssd { display: flex; align-items: center; gap: 10px; padding: 9px 16px; font-size: 14px; }
+  .ssd .n { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .ssd .what { color: var(--mute); }
+  footer { max-width: 1180px; margin: 0 auto; padding: 6px 16px 22px; display: flex; justify-content: space-between; gap: 12px; color: var(--mute); font-size: 13px; flex-wrap: wrap; }
+  a { color: var(--link); text-decoration: none; } a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 13px; background: var(--soft); padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMjgsLTIyKSI+PGc+PGVsbGlwc2UgY3g9IjI1NiIgY3k9IjMxNCIgcng9IjEwMCIgcnk9IjM4IiBmaWxsPSIjZjI4YzI4Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM1MCwzMTIpIHJvdGF0ZSgzNikiPjxnPjxjaXJjbGUgY3g9IjI2IiBjeT0iLTE0NCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iLTkyIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PC9nPjxnPjxtYXNrIGlkPSJoNmMxY2xrIj48Y2lyY2xlIGN4PSItMjUiIGN5PSItMTY0IiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii0xMTQiIHI9IjkiIGZpbGw9IndoaXRlIi8+PGNpcmNsZSBjeD0iMTAiIGN5PSItMTkwIiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjwvbWFzaz48Y2lyY2xlIGN4PSItMjUiIGN5PSItMTY0IiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iLTIxIiBjeT0iLTExNCIgcj0iOSIgZmlsbD0iI2YyOGMyOCIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE5MCIgcj0iOSIgZmlsbD0iI2YyOGMyOCIvPjxnIG1hc2s9InVybCgjaDZjMWNsaykiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQuMjMsMC4zOCkiPjxjaXJjbGUgY3g9Ii0yNSIgY3k9Ii0xNjQiIHI9IjkiIGZpbGw9IiNkOTcwMWEiLz48Y2lyY2xlIGN4PSItMjEiIGN5PSItMTE0IiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PGNpcmNsZSBjeD0iMTAiIGN5PSItMTkwIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PC9nPjwvZz48L2c+PGc+PG1hc2sgaWQ9Img2YzFjbHMiPjxwYXRoIGQ9Ik0gLTExLDAgTCAtMjUsLTE2MiBRIC0yOCwtMTkyIDAsLTE5MiBRIDI4LC0xOTIgMjUsLTE2MiBMIDExLDAgUSAwLDkgLTExLDAgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTYyIFEgLTI4LC0xOTIgMCwtMTkyIFEgMjgsLTE5MiAyNSwtMTYyIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZjI4YzI4Ii8+PGcgbWFzaz0idXJsKCNoNmMxY2xzKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNy4wOSwwLjQxKSI+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTYyIFEgLTI4LC0xOTIgMCwtMTkyIFEgMjgsLTE5MiAyNSwtMTYyIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZDk3MDFhIi8+PC9nPjwvZz48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM1MCwzMTIpIHJvdGF0ZSgzNikiPjxjaXJjbGUgY3g9IjIiIGN5PSItMTUyIiByPSI3IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iLTYiIGN5PSItMTAwIiByPSI2IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iOCIgY3k9Ii0xMjIiIHI9IjUiIGZpbGw9IiNmMjhjMjgiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU2LDIyMCkiPjxtYXNrIGlkPSJoNmMxaG4iPjxwYXRoIGQ9Ik0gLTc4LC01NCBDIC05OCwtOTAgLTg2LC0xMjQgLTU4LC0xMzggQyAtNjQsLTExNCAtNTYsLTkyIC0zOCwtNzIgWiIgZmlsbD0id2hpdGUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0gNzgsLTU0IEMgOTgsLTkwIDg2LC0xMjQgNTgsLTEzOCBDIDY0LC0xMTQgNTYsLTkyIDM4LC03MiBaIiBmaWxsPSJ3aGl0ZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9tYXNrPjxwYXRoIGQ9Ik0gLTc4LC01NCBDIC05OCwtOTAgLTg2LC0xMjQgLTU4LC0xMzggQyAtNjQsLTExNCAtNTYsLTkyIC0zOCwtNzIgWiIgZmlsbD0iI2UyZDViNiIgc3Ryb2tlPSIjZTJkNWI2IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNIDc4LC01NCBDIDk4LC05MCA4NiwtMTI0IDU4LC0xMzggQyA2NCwtMTE0IDU2LC05MiAzOCwtNzIgWiIgZmlsbD0iI2UyZDViNiIgc3Ryb2tlPSIjZTJkNWI2IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyBtYXNrPSJ1cmwoI2g2YzFobikiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC00LjUwLC00LjAwKSI+PHBhdGggZD0iTSAtNzgsLTU0IEMgLTk4LC05MCAtODYsLTEyNCAtNTgsLTEzOCBDIC02NCwtMTE0IC01NiwtOTIgLTM4LC03MiBaIiBmaWxsPSIjZjdlZGQ4IiBzdHJva2U9IiNmN2VkZDgiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0gNzgsLTU0IEMgOTgsLTkwIDg2LC0xMjQgNTgsLTEzOCBDIDY0LC0xMTQgNTYsLTkyIDM4LC03MiBaIiBmaWxsPSIjZjdlZGQ4IiBzdHJva2U9IiNmN2VkZDgiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1NiwyMjApIj48cGF0aCBkPSJNIC04OCwtMjIgTCAtMTMwLC0yNCBMIC05NCwxOCBaIiBmaWxsPSIjZjI4YzI4IiBzdHJva2U9IiNmMjhjMjgiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNIDg4LC0yMiBMIDEzMCwtMjQgTCA5NCwxOCBaIiBmaWxsPSIjZDk3MDFhIiBzdHJva2U9IiNkOTcwMWEiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZWxsaXBzZSByeD0iMTAwIiByeT0iOTAiIGZpbGw9IiNmMjhjMjgiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU2LDIyMCkiPjxjbGlwUGF0aCBpZD0iaDZjMSI+PGVsbGlwc2Ugcng9IjEwMCIgcnk9IjkwIi8+PC9jbGlwUGF0aD48cGF0aCBkPSJNIC0xMjAsLTEyMCBIIDEyMCBWIDEyMCBIIC0xMjAgWiBNIC04LC05OCBhIDEwMCA5MCAwIDEgMCAwLjAxLDAgWiIgZmlsbC1ydWxlPSJldmVub2RkIiBmaWxsPSIjZDk3MDFhIiBjbGlwLXBhdGg9InVybCgjaDZjMSkiLz48cGF0aCBkPSJNIC05OCwtMTYgTCAtMTIwLC0xOSBMIC0xMDEsNCBaIiBmaWxsPSIjZDk3MDFhIiBzdHJva2U9IiNkOTcwMWEiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0gOTgsLTE2IEwgMTIwLC0xOSBMIDEwMSw0IFoiIGZpbGw9IiNkOTcwMWEiIHN0cm9rZT0iI2Q5NzAxYSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGVsbGlwc2UgY3g9Ii02NiIgY3k9IjI4IiByeD0iMTUiIHJ5PSI5IiBmaWxsPSIjZDk3MDFhIi8+PGVsbGlwc2UgY3g9IjY2IiBjeT0iMjgiIHJ4PSIxNSIgcnk9IjkiIGZpbGw9IiNkOTcwMWEiLz48ZWxsaXBzZSBjeD0iLTM4IiBjeT0iLTgiIHJ4PSIxNCIgcnk9IjE4IiBmaWxsPSIjMTQxNzFkIi8+PGNpcmNsZSBjeD0iLTQzIiBjeT0iLTE1IiByPSI1LjUiIGZpbGw9IiNmN2VkZDgiLz48ZWxsaXBzZSBjeD0iMzgiIGN5PSItOCIgcng9IjE0IiByeT0iMTgiIGZpbGw9IiMxNDE3MWQiLz48Y2lyY2xlIGN4PSIzMyIgY3k9Ii0xNSIgcj0iNS41IiBmaWxsPSIjZjdlZGQ4Ii8+PHBhdGggZD0iTSA2LDM4LjUgTCAxOCwzNyBMIDEyLDUyIFoiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNIC0yMSwzMCBRIDAsNTAgMjMsMjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0MTcxZCIgc3Ryb2tlLXdpZHRoPSI2LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48cGF0aCBkPSJNIDMzMC4wLDMzNC4wIEwgMzQ4LjAsMjg1LjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q5NzAxYSIgc3Ryb2tlLXdpZHRoPSIyNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjxnPjxwYXRoIGQ9Ik0gMzI3LjAsMzMxLjUgTCAzNDUuMCwyODMuMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjI4YzI4IiBzdHJva2Utd2lkdGg9IjI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PGc+PG1hc2sgaWQ9Img2YzFwayI+PHBhdGggZD0iTSAxMTIsMjk2IEggNDAwIFEgNDA2LDI5NiA0MDYsMzAyIFYgNDA4IFEgNDA2LDQyNCAzOTIsNDMwIEwgMjcwLDQ3NCBRIDI1Niw0ODAgMjQyLDQ3NCBMIDEyMCw0MzAgUSAxMDYsNDI0IDEwNiw0MDggViAzMDIgUSAxMDYsMjk2IDExMiwyOTYgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSAxMTIsMjk2IEggNDAwIFEgNDA2LDI5NiA0MDYsMzAyIFYgNDA4IFEgNDA2LDQyNCAzOTIsNDMwIEwgMjcwLDQ3NCBRIDI1Niw0ODAgMjQyLDQ3NCBMIDEyMCw0MzAgUSAxMDYsNDI0IDEwNiw0MDggViAzMDIgUSAxMDYsMjk2IDExMiwyOTYgWiIgZmlsbD0iIzIyNTViOCIvPjxnIG1hc2s9InVybCgjaDZjMXBrKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTcuMDAsLTYuMDApIj48cGF0aCBkPSJNIDExMiwyOTYgSCA0MDAgUSA0MDYsMjk2IDQwNiwzMDIgViA0MDggUSA0MDYsNDI0IDM5Miw0MzAgTCAyNzAsNDc0IFEgMjU2LDQ4MCAyNDIsNDc0IEwgMTIwLDQzMCBRIDEwNiw0MjQgMTA2LDQwOCBWIDMwMiBRIDEwNiwyOTYgMTEyLDI5NiBaIiBmaWxsPSIjMmY2ZmUwIi8+PC9nPjwvZz48L2c+PHJlY3QgeD0iMTA2IiB5PSIzMzAiIHdpZHRoPSIzMDAiIGhlaWdodD0iNi41IiBmaWxsPSIjMjI1NWI4Ii8+PHBhdGggZD0iTSAxMjQsMzUwIFYgNDA0IFEgMTI0LDQxNCAxMzMsNDE4IEwgMjUwLDQ2MCBRIDI1Niw0NjIgMjYyLDQ2MCBMIDM3OSw0MTggUSAzODgsNDE0IDM4OCw0MDQgViAzNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2YyOGMyOCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1kYXNoYXJyYXk9IjE0IDkiLz48Y2xpcFBhdGggaWQ9Im1jIj48cGF0aCBkPSJNIDExMiwyOTYgSCA0MDAgUSA0MDYsMjk2IDQwNiwzMDIgViA0MDggUSA0MDYsNDI0IDM5Miw0MzAgTCAyNzAsNDc0IFEgMjU2LDQ4MCAyNDIsNDc0IEwgMTIwLDQzMCBRIDEwNiw0MjQgMTA2LDQwOCBWIDMwMiBRIDEwNiwyOTYgMTEyLDI5NiBaIi8+PC9jbGlwUGF0aD48ZyBjbGlwLXBhdGg9InVybCgjbWMpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0LDUpIj48Zz48cGF0aCBkPSJNIDEyOCwzMDEgUSAxMjgsMjgyIDE0NiwyODIgSCAxNjIgUSAxODAsMjgyIDE4MCwzMDEgViAzMTEgYSAxMywxMyAwIDAgMSAtMjYsMCBhIDEzLDEzIDAgMCAxIC0yNiwwIFoiIGZpbGw9IiMyMjU1YjgiLz48L2c+PC9nPjwvZz48Zz48bWFzayBpZD0ibXMiPjxwYXRoIGQ9Ik0gMTI4LDMwMSBRIDEyOCwyODIgMTQ2LDI4MiBIIDE2MiBRIDE4MCwyODIgMTgwLDMwMSBWIDMxMSBhIDEzLDEzIDAgMCAxIC0yNiwwIGEgMTMsMTMgMCAwIDEgLTI2LDAgWiIgZmlsbD0id2hpdGUiLz48ZWxsaXBzZSBjeD0iMTg0IiBjeT0iMjg4IiByeD0iMTIuNSIgcnk9IjkuNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIwIDE4NCAyODgpIiBmaWxsPSJ3aGl0ZSIvPjwvbWFzaz48cGF0aCBkPSJNIDEyOCwzMDEgUSAxMjgsMjgyIDE0NiwyODIgSCAxNjIgUSAxODAsMjgyIDE4MCwzMDEgViAzMTEgYSAxMywxMyAwIDAgMSAtMjYsMCBhIDEzLDEzIDAgMCAxIC0yNiwwIFoiIGZpbGw9IiNkOTcwMWEiLz48ZWxsaXBzZSBjeD0iMTg0IiBjeT0iMjg4IiByeD0iMTIuNSIgcnk9IjkuNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIwIDE4NCAyODgpIiBmaWxsPSIjZDk3MDFhIi8+PGcgbWFzaz0idXJsKCNtcykiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zLjIwLC0zLjIwKSI+PHBhdGggZD0iTSAxMjgsMzAxIFEgMTI4LDI4MiAxNDYsMjgyIEggMTYyIFEgMTgwLDI4MiAxODAsMzAxIFYgMzExIGEgMTMsMTMgMCAwIDEgLTI2LDAgYSAxMywxMyAwIDAgMSAtMjYsMCBaIiBmaWxsPSIjZjI4YzI4Ii8+PGVsbGlwc2UgY3g9IjE4NCIgY3k9IjI4OCIgcng9IjEyLjUiIHJ5PSI5LjUiIHRyYW5zZm9ybT0icm90YXRlKC0yMCAxODQgMjg4KSIgZmlsbD0iI2YyOGMyOCIvPjwvZz48L2c+PC9nPjxwYXRoIGQ9Ik0gMTU0LDMxMyBWIDMwMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDk3MDFhIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjxjbGlwUGF0aCBpZD0iZmMzNiI+PHBhdGggZD0iTSAxMTIsMjk2IEggNDAwIFEgNDA2LDI5NiA0MDYsMzAyIFYgNDA4IFEgNDA2LDQyNCAzOTIsNDMwIEwgMjcwLDQ3NCBRIDI1Niw0ODAgMjQyLDQ3NCBMIDEyMCw0MzAgUSAxMDYsNDI0IDEwNiw0MDggViAzMDIgUSAxMDYsMjk2IDExMiwyOTYgWiIvPjwvY2xpcFBhdGg+PGcgY2xpcC1wYXRoPSJ1cmwoI2ZjMzYpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0LDUpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNTAsMzEyKSByb3RhdGUoMzYpIj48cmVjdCB4PSItMjEiIHk9Ii01NyIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjIyLjYiIHJ4PSIxMSIgZmlsbD0iIzIyNTViOCIvPjxyZWN0IHg9Ii0yMCIgeT0iLTM0LjUiIHdpZHRoPSI0MyIgaGVpZ2h0PSIyMS42IiByeD0iMTAuNSIgZmlsbD0iIzIyNTViOCIvPjxwYXRoIGQ9Ik0gLTExLjUsMiBRIDAsMTEgMTEuNSwyIEwgMTQuNSwtNzAgSCAtMTQuNSBaIiBmaWxsPSIjMjI1NWI4Ii8+PC9nPjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PGVsbGlwc2UgY3g9Ii0yMCIgY3k9Ii0yNyIgcng9IjEzIiByeT0iMjMiIGZpbGw9IiNmMjhjMjgiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PGNsaXBQYXRoIGlkPSJzYzM2Ij48cmVjdCB4PSItMzIiIHk9Ii03MCIgd2lkdGg9IjY0IiBoZWlnaHQ9Ijg2Ii8+PC9jbGlwUGF0aD48ZyBjbGlwLXBhdGg9InVybCgjc2MzNikiPjxnPjxjaXJjbGUgY3g9IjI2IiBjeT0iLTE0NCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iLTkyIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PC9nPjxnPjxtYXNrIGlkPSJzczM2ayI+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTE2NCIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSItMjEiIGN5PSItMTE0IiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE5MCIgcj0iOSIgZmlsbD0id2hpdGUiLz48L21hc2s+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTE2NCIgcj0iOSIgZmlsbD0iI2YyOGMyOCIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii0xMTQiIHI9IjkiIGZpbGw9IiNmMjhjMjgiLz48Y2lyY2xlIGN4PSIxMCIgY3k9Ii0xOTAiIHI9IjkiIGZpbGw9IiNmMjhjMjgiLz48ZyBtYXNrPSJ1cmwoI3NzMzZrKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNC4yMywwLjM4KSI+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTE2NCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii0xMTQiIHI9IjkiIGZpbGw9IiNkOTcwMWEiLz48Y2lyY2xlIGN4PSIxMCIgY3k9Ii0xOTAiIHI9IjkiIGZpbGw9IiNkOTcwMWEiLz48L2c+PC9nPjwvZz48Zz48bWFzayBpZD0ic3MzNnMiPjxwYXRoIGQ9Ik0gLTExLDAgTCAtMjUsLTE2MiBRIC0yOCwtMTkyIDAsLTE5MiBRIDI4LC0xOTIgMjUsLTE2MiBMIDExLDAgUSAwLDkgLTExLDAgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTYyIFEgLTI4LC0xOTIgMCwtMTkyIFEgMjgsLTE5MiAyNSwtMTYyIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZjI4YzI4Ii8+PGcgbWFzaz0idXJsKCNzczM2cykiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcuMDksMC40MSkiPjxwYXRoIGQ9Ik0gLTExLDAgTCAtMjUsLTE2MiBRIC0yOCwtMTkyIDAsLTE5MiBRIDI4LC0xOTIgMjUsLTE2MiBMIDExLDAgUSAwLDkgLTExLDAgWiIgZmlsbD0iI2Q5NzAxYSIvPjwvZz48L2c+PC9nPjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PG1hc2sgaWQ9ImZzMzYiPjxyZWN0IHg9Ii0yMSIgeT0iLTU3IiB3aWR0aD0iNDYiIGhlaWdodD0iMjIuNiIgcng9IjExIiBmaWxsPSJ3aGl0ZSIvPjxyZWN0IHg9Ii0yMCIgeT0iLTM0LjUiIHdpZHRoPSI0MyIgaGVpZ2h0PSIyMS42IiByeD0iMTAuNSIgZmlsbD0id2hpdGUiLz48L21hc2s+PHJlY3QgeD0iLTIxIiB5PSItNTciIHdpZHRoPSI0NiIgaGVpZ2h0PSIyMi42IiByeD0iMTEiIGZpbGw9IiNkOTcwMWEiLz48cmVjdCB4PSItMjAiIHk9Ii0zNC41IiB3aWR0aD0iNDMiIGhlaWdodD0iMjEuNiIgcng9IjEwLjUiIGZpbGw9IiNkOTcwMWEiLz48ZyBtYXNrPSJ1cmwoI2ZzMzYpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNC40NywtMC43MSkiPjxyZWN0IHg9Ii0yMSIgeT0iLTU3IiB3aWR0aD0iNDYiIGhlaWdodD0iMjIuNiIgcng9IjExIiBmaWxsPSIjZjI4YzI4Ii8+PHJlY3QgeD0iLTIwIiB5PSItMzQuNSIgd2lkdGg9IjQzIiBoZWlnaHQ9IjIxLjYiIHJ4PSIxMC41IiBmaWxsPSIjZjI4YzI4Ii8+PC9nPjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PHBhdGggZD0iTSAxOSwtMzQuNSBIIC03IiBmaWxsPSJub25lIiBzdHJva2U9IiNkOTcwMWEiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PHBhdGggZD0iTSAtMjUsLTMwIEwgLTEwLC01MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDk3MDFhIiBzdHJva2Utd2lkdGg9IjE1LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMy41NCwxLjEzKSIvPjxwYXRoIGQ9Ik0gLTI1LC0zMCBMIC0xMCwtNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2YyOGMyOCIgc3Ryb2tlLXdpZHRoPSIxNS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9nPjwvZz4NCjwvc3ZnPg0K" alt="PocketTitan logo" width="38" height="38"><span>Pocket<span style="color:#f28c28">Titan</span></span></h1>
+  <span class="model" id="model">connecting…</span>
+  <span class="conn" id="conn">…</span>
+  <span class="pill" id="pill">…</span>
+</header>
+<main id="main">
+  <section class="card w12" id="c-status" aria-live="polite">
+    <h2>Status</h2>
+    <div class="status">
+      <div><div class="head" id="st-head">Connecting…</div><div class="sub" id="st-sub"></div></div>
+      <div class="meta" id="st-meta"></div>
+    </div>
+    <div class="track" id="prog" hidden><div></div></div>
+    <div class="facts">
+      <div><div class="k">Mode</div><div id="f-mode">–</div></div>
+      <div><div class="k">Conversation length</div><div id="f-ctx">–</div><div class="track" id="ctxbar"><div></div></div></div>
+      <div><div class="k">Last answer</div><div id="f-out">–</div></div>
+    </div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="hint bad" id="problem" hidden></div>
+  </section>
+
+  <section class="card w4" id="c-speed">
+    <h2>Speed</h2>
+    <div class="big"><span id="sp-now">–</span><span class="u">tokens/s</span></div>
+    <div class="sub" id="sp-what">no answer yet</div>
+    <svg class="spark" id="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-label="writing speed, last 5 minutes"></svg>
+    <div class="rows">
+      <span>Reading prompts</span><span id="sp-read">–</span>
+      <span>Writing, average</span><span id="sp-avg">–</span>
+      <span>First word after</span><span id="sp-ttft">–</span>
+    </div>
+  </section>
+
+  <section class="card w4" id="c-mem">
+    <h2>Memory</h2>
+    <div class="head mem" id="mem-head">–</div>
+    <div class="track" id="membar"><div></div></div>
+    <div class="rows" id="mem-rows"></div>
+    <div class="light"><span class="lamp" id="lamp"></span><span id="lamp-txt">–</span></div>
+  </section>
+
+  <section class="card w4" id="c-reuse">
+    <h2>Prompt reuse</h2>
+    <div class="big"><span id="ru-n">–</span><span class="u">tokens reused</span></div>
+    <div class="sub" id="ru-sub">on the last turn</div>
+    <div class="rows">
+      <span>Time saved</span><span id="ru-saved">–</span>
+      <span>Saved prompt states</span><span id="ru-states" class="na">not available yet</span>
+    </div>
+  </section>
+
+  <section class="card w8" id="c-conv">
+    <h2>Conversations</h2>
+    <div class="totals" id="totals"></div>
+    <div class="tw"><table>
+      <thead><tr><th>Finished</th><th>From</th><th>Result</th><th>Prompt tokens</th><th>Answer tokens</th><th>Time</th><th>Tokens/s</th></tr></thead>
+      <tbody id="conv"></tbody>
+    </table></div>
+    <div class="empty" id="conv-empty">No answers yet.</div>
+  </section>
+
+  <section class="card w4" id="c-server">
+    <h2>Server</h2>
+    <div class="addr" id="srv-addr">–</div>
+    <div class="sub" id="srv-sub"></div>
+    <div class="rows"><span>Requests waiting</span><span id="srv-queue">–</span></div>
+    <div id="setups"></div>
+  </section>
+
+  <section class="card w12 ssd" id="c-ssd">
+    <span class="what">SSD</span><span id="ssd">–</span><span class="sep">|</span>
+    <span class="what">Temperature</span><span id="h-therm">–</span><span class="sep">|</span>
+    <span class="what">Power</span><span id="h-power">–</span><span class="sep">|</span>
+    <span class="what">Use</span><span id="h-use">–</span>
+  </section>
+</main>
+<footer><span id="foot">Updates every second.</span><a href="/dev">Details for developers</a></footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fin = x => x != null && isFinite(x);
+const f = (x, d = 1) => fin(x) ? x.toFixed(d) : "–";
+const n0 = x => fin(x) ? Math.round(x).toLocaleString("en") : "–";
+const GB = gib => gib == null ? null : gib;  // GiB shown as "GB", as macOS does (an 8 GB Mac has 8 GiB)
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const dur = s => !fin(s) ? "–" : s < 10 ? `${f(s, 1)} s` : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 172800 ? `${f(s / 3600, 1)} h` : `${f(s / 86400, 1)} days`;
+const setText = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+const setHTML = (id, h) => { const e = $(id); if (e._h !== h) { e._h = h; e.innerHTML = h; } };
+const NA = '<span class="na">not available yet</span>';
+const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+// ---- where the answers come from: the field when the engine sends it, else what the running command tells
+function runKind(s) {
+  if (!s.watching) return s.engine ? "server" : "none";  // served by `pockettitan serve` itself, or the monitor with no model
+  const c = " " + (s.watching.cmd || "") + " ";
+  if (/\sstart\s/.test(c) || /^\s*\S*pockettitan(\.exe)?\s*$/.test(c)) return "both";  // the one command: chat + server
+  if (/\sserve\s/.test(c)) return "server";
+  if (/\schat\s/.test(c)) return "terminal";
+  return "other";
+}
+function source(h, kind) {
+  if (h && h.source) return h.source === "terminal" || h.source === "chat" ? "Terminal" : String(h.source);
+  return kind === "server" ? "An app" : kind === "terminal" ? "Terminal" : "–";
+}
+
+const OUTCOME = { stop: ["Finished", "ok"], length: ["Hit the length limit", "warnc"], cancelled: ["Stopped by you", "warnc"],
+                  abort: ["Stopped by you", "warnc"], error: ["Error", "badc"] };
+const outcome = x => { const o = OUTCOME[x && x.finish] || (x && x.finish ? [String(x.finish), ""] : null); return o ? `<span class="${o[1]}">${o[0]}</span>` : "–"; };
+let trend = [];  // writing speed seen by this page, last 5 minutes: (engine time, tokens/s)
+function spark(cur, tps) {
+  if (fin(tps)) trend.push([cur.t, tps]);
+  while (trend.length && cur.t - trend[0][0] > 300) trend.shift();
+  const el = $("spark");
+  el.style.display = trend.length < 2 ? "none" : "";
+  if (trend.length < 2) { setHTML("spark", ""); return; }
+  const t0 = Math.max(cur.t - 300, trend[0][0]), span = Math.max(1, cur.t - t0), top = Math.max(...trend.map(x => x[1])) * 1.4 || 1;
+  const pts = trend.map(([t, v]) => `${f(100 * (t - t0) / span, 2)},${f(29 - 27 * v / top, 2)}`);
+  const first = pts[0].split(",")[0], last = pts[pts.length - 1].split(",")[0];
+  setHTML("spark", `<polygon class="area" points="${first},30 ${pts.join(" ")} ${last},30"/><polyline points="${pts.join(" ")}"/>`);
+  el.setAttribute("aria-label", `writing speed over the last 5 minutes, up to ${f(top / 1.4, 1)} tokens/s`);
+}
+
+// ---- rates over the last few seconds, on the engine's clock
+let samples = [], runKey = null, pageCode = null, lastOk = Date.now(), lastWrite = null;
+function sample(s) {
+  const key = `${s.watching ? s.watching.pid : "-"}:${s.started}`;
+  if (key !== runKey) { runKey = key; samples = []; lastWrite = null; trend = []; diskPrev = null; }
+  const e = s.engine, c = e && e.counters;
+  const p = prog(s);
+  const cur = { t: e && e.at ? e.at : s.now, ph: s.live.phase, tok: c ? c.tokens - (c.prompt_tokens || 0) : null,
+                written: (s.live.written ?? 0) + (s.live.thought ?? 0), ssd: c ? c.ssd_bytes : null, read: p ? p.done : null,
+                ptok: c ? c.prompt_tokens : null };
+  if (!samples.length || samples[samples.length - 1].t !== cur.t) samples.push(cur);
+  while (samples.length > 2 && cur.t - samples[0].t > 15) samples.shift();
+  return cur;
+}
+function rate(key, win, cur) {  // per second, over `win` seconds
+  const old = samples.find(x => cur.t - x.t <= win && x !== cur && x[key] != null);
+  if (!old || cur[key] == null || cur.t <= old.t) return null;
+  return Math.max(0, (cur[key] - old[key]) / (cur.t - old.t));
+}
+function prog(s) {  // prompt reading: the server's phase, else the engine's own progress
+  const L = s.live || {};
+  if (L.prompt_tokens) return { done: L.prefilled || 0, total: L.prompt_tokens, since: L.started ?? L.since };
+  const p = s.progress || s.text;
+  if (p && p.prompt_tokens && !p.done) return { done: p.read || 0, total: p.prompt_tokens, since: null };
+  return null;
+}
+
+function draw(s, cur) {
+  const kind = runKind(s), running = !!(s.engine || s.watching), ph = running ? s.live.phase : "none";
+  const hist = s.history || [], h = hist[hist.length - 1];
+  const appBusy = ph !== "idle" && ph !== "none" && (s.live.source ? s.live.source !== "terminal" : kind === "server");
+
+  // connection: live, no engine, or an engine that stopped writing its live file in the middle of an answer
+  const W = s.watching, hung = !!s.stale || !!(W && W.age_s > 15 && ["prefill", "decode", "thinking"].includes(W.phase));
+  const cn = $("conn");
+  cn.className = "conn " + (!running ? "" : hung ? "bad" : "live");
+  setText("conn", !running ? "No engine running" : hung ? "Not responding" : "Live");
+  cn.title = !running ? "" : hung ? (s.stale ? `the live data cannot be read: ${s.stale}` : `no news from the engine for ${dur(W.age_s)} in the middle of an answer`)
+    : W ? `following process ${W.pid}, last update ${dur(W.age_s)} ago` : "this page is served by the engine itself";
+
+  // header and status
+  const name = (s.model || "").replace(/-(Instruct|4bit|8bit|A\d+B)/g, "").replace(/-(\d+B)$/, " $1");
+  setHTML("model", running ? `<b>${esc(name)}</b>` : "no model running");
+  let head, sub = "", pill = "ready", pillTxt = "Ready", pct = null;
+  const tps = rate("tok", 6, cur) ?? rate("written", 6, cur);
+  if (!running) {
+    head = "No model running"; pill = "off"; pillTxt = "No model";
+    sub = "Start PocketTitan (for example <code>pockettitan chat</code> or <code>pockettitan serve</code>): this page follows it by itself.";
+  } else if (ph === "prefill") {
+    const p = prog(s);
+    head = appBusy ? "Busy with an app request" : "Reading your prompt"; pill = "reading"; pillTxt = "Reading";
+    if (p) {
+      pct = 100 * p.done / p.total;
+      const r = rate("read", 10, cur) || (p.since && p.done > 0 ? p.done / Math.max(0.1, s.now - p.since) : null);
+      const left = r ? (p.total - p.done) / r : null;
+      sub = `${appBusy ? "Reading its prompt: " : ""}<b>${n0(p.done)}</b> of <b>${n0(p.total)}</b> tokens read` + (fin(left) && p.done > 0 ? ` · about ${dur(left)} left` : "");
+    } else sub = appBusy ? "Reading its prompt" : "";
+  } else if (ph === "decode" || ph === "thinking") {
+    const think = ph === "thinking";
+    head = appBusy ? "Busy with an app request" : think ? "Thinking" : "Writing"; pill = think ? "thinking" : "writing";
+    pillTxt = think ? "Thinking" : "Writing";
+    sub = (appBusy ? (think ? "Thinking · " : "Writing the answer · ") : "") + (fin(tps) ? `<b>${f(tps, 1)}</b> tokens/s now` : "starting…");
+  } else {
+    head = "Ready"; sub = kind === "server" ? "Waiting for a request from an app." : kind === "terminal" ? "Waiting for your next message in the terminal." : "Waiting.";
+  }
+  if (running && hung) {
+    head = "Not responding"; pill = "off"; pillTxt = "Not responding"; pct = null;
+    sub = s.stale ? "The live data cannot be read right now." : `No news from PocketTitan for ${dur(W.age_s)}, in the middle of an answer. If this lasts, stop it and start it again.`;
+  }
+  setText("st-head", head); setHTML("st-sub", sub);
+  const pl = $("pill"); pl.className = "pill " + pill; setText("pill", pillTxt);
+  $("prog").hidden = pct == null; if (pct != null) $("prog").firstChild.style.width = pct + "%";
+  setHTML("st-meta", running ? `Running since <b>${clock(s.started)}</b> (${dur(s.now - s.started)})` : "");
+  const cf = (s.engine && s.engine.config) || {};
+  setHTML("f-mode", !running ? "–" : cf.skip_tau > 0 ? "Balanced <span class=\"u\">(faster, small quality cost)</span>"
+    : cf.skip_tau === 0 && cf.prefill_tau > 0 ? "Exact answers <span class=\"u\">(prompts read a little faster)</span>"
+    : cf.skip_tau === 0 || (cf.skip_tau == null && cf.prefill_tau === 0) ? "Exact <span class=\"u\">(nothing skipped)</span>" : NA);
+  const L = s.live || {}, maxc = cf.max_ctx;
+  let ctxUsed = s.context_tokens;
+  if (ctxUsed == null && running) {
+    if (ph !== "idle" && L.prompt_tokens) ctxUsed = L.prompt_tokens + (L.written || 0) + (L.thought || 0);
+    else if (h) ctxUsed = h.prompt_tokens + h.tokens;
+    else if (s.progress && s.progress.prompt_tokens) ctxUsed = s.progress.prompt_tokens;
+  }
+  setHTML("f-ctx", !running ? "–" : ctxUsed == null ? NA : `<b>${n0(ctxUsed)}</b>` + (maxc ? ` of ${n0(maxc)} tokens` : " tokens"));
+  $("ctxbar").firstChild.style.width = running && ctxUsed && maxc ? Math.min(100, 100 * ctxUsed / maxc) + "%" : "0";
+  $("ctxbar").firstChild.style.background = ctxUsed && maxc && ctxUsed / maxc > 0.9 ? "var(--amber)" : "";
+  setHTML("f-out", h ? outcome(h) + ` <span class="u">at ${clock(h.at)}</span>` : kind === "terminal" ? NA : "–");
+  const he = s.health || {}, hints = [];
+  if (he.thermal === "hot") hints.push("Your Mac is hot and has slowed down to cool off: answers come slower until it cools. Give it air; avoid soft surfaces.");
+  if (he.power === "battery" && he.low_power_mode) hints.push("Low Power Mode is on while on battery: plug in for full speed.");
+  $("hint").hidden = !hints.length; setHTML("hint", hints.join("<br>"));
+  const le = s.last_error, prob = le ? `Last problem (${clock(le.at ?? s.now)}): ${esc(le.message ?? le)}`
+    : h && h.finish === "error" ? `Last problem (${clock(h.at)}): the last answer ended with an error. Details: <span class="na">not available yet</span>.` : "";
+  $("problem").hidden = !prob; setHTML("problem", prob);
+
+  document.title = (ph === "decode" && fin(tps) ? `${f(tps, 1)} tok/s · ` : ph === "prefill" ? "Reading · " : "") + "PocketTitan";
+
+  // speed
+  const writing = ph === "decode" && fin(tps);
+  if (writing) lastWrite = tps;
+  let done = hist.filter(x => x.tokens > 0 && x.tok_s > 0);
+  if (writing) { setText("sp-now", f(tps, 1)); setText("sp-what", "now, while writing"); }
+  else if (h && fin(h.tok_s)) { setText("sp-now", f(h.tok_s, 1)); setText("sp-what", "last answer"); }
+  else if (lastWrite != null) { setText("sp-now", f(lastWrite, 1)); setText("sp-what", "last writing seen"); }
+  else { setText("sp-now", "–"); setText("sp-what", running ? "no answer yet" : "no model running"); }
+  if (done.length) {
+    const tok = done.reduce((a, x) => a + x.tokens, 0), t = done.reduce((a, x) => a + x.tokens / x.tok_s, 0);
+    setHTML("sp-avg", `${f(tok / t, 1)} tokens/s`);
+  } else setHTML("sp-avg", kind === "terminal" ? NA : "–");
+  spark(cur, writing ? tps : null);
+  const rnow = ph === "prefill" ? (rate("ptok", 10, cur) || rate("read", 10, cur)) : null;
+  const rl = h && h.ttft_s > 0 && h.prompt_tokens - (h.reused || 0) > 20 ? (h.prompt_tokens - (h.reused || 0)) / h.ttft_s : null;
+  $("sp-read").title = fin(rnow) && rnow > 0 ? "now" : fin(rl) ? "last answer: prompt tokens not reused, divided by the wait for the first word" : "";
+  setHTML("sp-read", fin(rnow) && rnow > 0 ? `${f(rnow, 1)} tokens/s` : fin(rl) ? `${f(rl, 1)} tokens/s` : kind === "terminal" ? NA : "–");
+  setHTML("sp-ttft", h && fin(h.ttft_s) ? dur(h.ttft_s) : kind === "terminal" ? NA : "–");
+
+  // memory
+  const g = s.gpu || {}, uni = !!g.unified, sys = s.system || {}, pr = s.process || {};
+  const rss = GB(pr.rss_gb), tot = GB(sys.total_gb), free = GB(sys.avail_gb);
+  const used = fin(pr.footprint_gb) ? GB(pr.footprint_gb) : (uni ? Math.max(rss ?? 0, GB(g.ours_gb) ?? 0) : rss);  // phys_footprint when the engine sends it
+  const vram = !uni && fin(g.ours_gb) ? GB(g.ours_gb) : null;
+  if (running && fin(used) && used > 0) {
+    setHTML("mem-head", `PocketTitan uses <span style="color:var(--brand)">${f(used, 1)} GB</span> of your ${fin(tot) ? Math.round(tot) : "–"} GB`);
+    $("membar").firstChild.style.width = fin(tot) ? Math.min(100, 100 * used / tot) + "%" : "0";
+  } else { setHTML("mem-head", running ? "–" : "PocketTitan is not running"); $("membar").firstChild.style.width = "0"; }
+  const mac = (s.platform || {}).os === "darwin" || uni;
+  const rows = [[`Free memory${mac ? " of your Mac" : ""}`, fin(free) ? `${f(free, 1)} GB` : NA]];
+  if (vram != null) rows.push(["On the graphics card", `${f(vram, 1)} GB` + (fin(g.total_gb) ? ` of ${Math.round(GB(g.total_gb))} GB` : "")]);
+  setHTML("mem-rows", rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join(""));
+  const lv = sys.pressure, lamp = $("lamp");
+  lamp.className = "lamp " + (lv || "");
+  setHTML("lamp-txt", lv === "normal" ? "Memory is fine."
+    : lv === "warn" ? (mac ? "Memory is tight: macOS is swapping. Answers may slow down." : "Memory is tight: the system may swap. Answers may slow down.")
+    : lv === "critical" ? "Memory is very low: close the other apps."
+    : "Memory pressure: " + NA);
+
+  // prompt reuse
+  const pf = hist.filter(x => x.prompt_tokens - (x.reused || 0) > 50 && x.ttft_s > 0).map(x => (x.prompt_tokens - (x.reused || 0)) / x.ttft_s).sort((a, b) => a - b);
+  const readRate = pf.length ? pf[pf.length >> 1] : null;  // the median reading speed of the recent answers
+  if (h && h.reused != null) {
+    setText("ru-n", n0(h.reused));
+    setHTML("ru-sub", h.prompt_tokens ? `of <b>${n0(h.prompt_tokens)}</b> prompt tokens on the last turn` : "on the last turn");
+    setHTML("ru-saved", h.reused === 0 ? "none" : readRate ? `about ${dur(h.reused / readRate)}` : "–");
+  } else {
+    setText("ru-n", "–"); setHTML("ru-sub", kind === "terminal" ? "on the last turn: " + NA : "on the last turn");
+    setHTML("ru-saved", kind === "terminal" ? NA : "–");
+  }
+  const st = s.prompt_states;  // when the engine reports its saved states
+  setHTML("ru-states", st == null ? NA : `${n0(st.count ?? st)}`);
+
+  // conversations
+  const shown = hist.slice(-8).reverse();
+  setHTML("conv", shown.map(x => `<tr><td>${clock(x.at)}</td><td>${esc(source(x, kind))}</td><td>${outcome(x)}</td><td>${n0(x.prompt_tokens)}</td><td>${n0(x.tokens)}</td><td>${dur(x.total_s)}</td><td>${f(x.tok_s, 1)}</td></tr>`).join(""));
+  $("conv-empty").hidden = shown.length > 0; $("conv").closest("table").hidden = !shown.length;
+  setHTML("conv-empty", kind === "terminal" ? 'Answers given in the terminal chat: <span class="na">not available yet</span>.' : running ? "No answers yet." : "No model running.");
+
+  const cc = s.engine && s.engine.counters;
+  const answers = s.answers_total ?? (kind === "server" ? (hist.length < 20 ? hist.length : null) : null);
+  setHTML("totals", !running ? "" : "Since start: " + (answers != null ? `<b>${n0(answers)}</b> answers` : hist.length >= 20 ? "<b>20+</b> answers" : `answers ${NA}`)
+    + (cc ? ` · <b>${n0(cc.prompt_tokens)}</b> prompt tokens read · <b>${n0(cc.tokens - (cc.prompt_tokens || 0))}</b> tokens written` : ""));
+
+  // server
+  server(s, kind);
+
+  // SSD
+  const ssd = rate("ssd", 5, cur), dk = disk(he);
+  const rd = running && s.engine && fin(ssd) ? ssd / 1e6 : dk.r;  // what PocketTitan reads; else the whole machine
+  setHTML("ssd", `read <b>${fin(rd) ? n0(rd) : "–"}</b> MB/s · write ${fin(dk.w) ? `<b>${n0(dk.w)}</b> MB/s` : NA}`);
+  $("ssd").title = "read: PocketTitan's own reads (the whole computer when no model runs); write: the whole computer";
+  const os = (s.platform || {}).os, isMac = os === "darwin" || !!(s.gpu || {}).unified;
+  setHTML("h-therm", he.thermal === "hot" ? '<span class="badc">Hot, slowing down</span>' : he.thermal === "warm" ? '<span class="warnc">Warm</span>'
+    : he.thermal === "normal" ? '<span class="ok">Normal</span>' : isMac ? NA : '<span class="na">not available on this computer</span>');
+  setHTML("h-power", he.power === "battery" ? `Battery${fin(he.battery_pct) ? ` ${he.battery_pct} %` : ""}` + (he.low_power_mode ? ' <span class="warnc">· Low Power Mode: plug in for full speed</span>' : "")
+    : he.power === "plugged in" ? `Plugged in${fin(he.battery_pct) ? ` <span class="u">(${he.battery_pct} %)</span>` : ""}` : isMac ? NA : "–");
+  const gp = fin(he.gpu_pct) ? he.gpu_pct : (s.gpu || {}).load_pct;
+  setHTML("h-use", `CPU ${fin(he.cpu_pct) ? `<b>${Math.round(he.cpu_pct)} %</b>` : "–"} · GPU ${fin(gp) ? `<b>${Math.round(gp)} %</b>` : "–"}`);
+}
+
+// whole-machine disk traffic, MB/s, from the cumulative bytes the monitor reports
+let diskPrev = null;
+function disk(he) {
+  if (!fin(he.disk_read_b) || !fin(he.disk_at)) return {};
+  const p = diskPrev, cur = [he.disk_at, he.disk_read_b, he.disk_write_b];
+  if (!p || p[0] !== cur[0]) diskPrev = cur;
+  if (!p || cur[0] <= p[0]) return disk.last || {};
+  return (disk.last = { r: (cur[1] - p[1]) / 1e6 / (cur[0] - p[0]), w: (cur[2] - p[2]) / 1e6 / (cur[0] - p[0]) });
+}
+
+// ---- server address and setups
+function server(s, kind) {
+  let host = "127.0.0.1", port = 8000, up = false;
+  if (kind === "server" && !s.watching) { up = true; port = Number(location.port) || 80; host = location.hostname; }
+  else if (kind === "server" || kind === "both") {
+    up = true;
+    const c = s.watching.cmd || "", mp = c.match(/--port[ =](\d+)/), mh = c.match(/--host[ =](\S+)/);
+    if (mp) port = Number(mp[1]);
+    if (mh && !/^(0\.0\.0\.0|::)$/.test(mh[1])) host = mh[1];
+  }
+  const base = `http://${host.includes(":") ? `[${host}]` : host}:${port}`;
+  setText("srv-addr", base);
+  setHTML("srv-sub", up ? "OpenAI and Anthropic APIs, on this computer." : "The server is not running. Start it with <code>pockettitan serve</code>; the setups below then work as they are.");
+  setHTML("srv-queue", !up ? "–" : s.queue == null ? NA : String(s.queue));
+  const ctx = (s.engine && s.engine.config && s.engine.config.max_ctx) || 32768, win = (s.platform || {}).os === "win32";
+  const cc = [["ANTHROPIC_BASE_URL", base], ["ANTHROPIC_AUTH_TOKEN", "local"], ["ANTHROPIC_MODEL", "local"],
+    ["ANTHROPIC_DEFAULT_HAIKU_MODEL", "local"], ["ANTHROPIC_DEFAULT_SONNET_MODEL", "local"], ["ANTHROPIC_DEFAULT_OPUS_MODEL", "local"],
+    ["CLAUDE_CODE_ATTRIBUTION_HEADER", "0"], ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"], ["API_TIMEOUT_MS", "3600000"],
+    ["CLAUDE_STREAM_IDLE_TIMEOUT_MS", "3600000"], ["CLAUDE_CODE_MAX_CONTEXT_TOKENS", String(ctx)], ["CLAUDE_CODE_MAX_OUTPUT_TOKENS", "4096"]];
+  const env = (vars, cmd) => win ? vars.map(([k, v]) => `$env:${k} = "${v}"`).join("\n") + (cmd ? "\n" + cmd : "")
+                                 : vars.map(([k, v]) => `${k}=${v}`).join(" \\\n") + (cmd ? " \\\n" + cmd : "");
+  const docker = base.replace(/\/\/(127\.0\.0\.1|localhost|\[::1\])/, "//host.docker.internal");
+  const v1 = base + "/v1", J = o => JSON.stringify(o, null, 2);
+  const opencode = J({"$schema": "https://opencode.ai/config.json", provider: {pockettitan: {npm: "@ai-sdk/openai-compatible",
+    name: "PocketTitan", options: {baseURL: v1, apiKey: "local", timeout: 3600000},
+    models: {local: {name: "Qwen4-35B (PocketTitan)", limit: {context: ctx, output: 4096}}}}}});
+  const zed = J({language_models: {openai_compatible: {PocketTitan: {api_url: v1, available_models: [{name: "local",
+    display_name: "Qwen4-35B (PocketTitan)", max_tokens: ctx, capabilities: {tools: true, images: false, parallel_tool_calls: false, prompt_cache_key: false}}]}}}});
+  const items = [
+    ["#", "Coding agents"],
+    ["claude", "Claude Code", "paste in a new terminal; your usual Claude Code stays as it is", env(cc, "claude")],
+    ["opencode", "OpenCode", "add to ~/.config/opencode/opencode.json, then pick pockettitan/local with /models", opencode],
+    ["aider", "Aider", "run in your project folder", env([["OPENAI_API_BASE", v1], ["OPENAI_API_KEY", "local"]], "aider --model openai/local --timeout 3600")],
+    ["cline", "Cline, Roo Code, Kilo Code (VS Code)", "in the extension's settings", `API Provider: OpenAI Compatible
+Base URL: ${v1}
+API Key: local
+Model ID: local
+Context window: ${ctx}
+Request timeout: 3600 seconds`],
+    ["continue", "Continue (VS Code, JetBrains)", "add to ~/.continue/config.yaml under models:", `models:
+  - name: PocketTitan
+    provider: openai
+    model: local
+    apiBase: ${v1}
+    apiKey: local
+    roles: [chat, edit, apply]
+    defaultCompletionOptions:
+      contextLength: ${ctx}`],
+    ["zed", "Zed", "add to Zed's settings.json; any API key", zed],
+    ["goose", "Goose", "paste in a new terminal", env([["GOOSE_PROVIDER", "openai"], ["OPENAI_HOST", base], ["OPENAI_BASE_PATH", "v1/chat/completions"], ["OPENAI_API_KEY", "local"], ["GOOSE_MODEL", "local"]], "goose session")],
+    ["codex", "OpenAI Codex CLI", "add to ~/.codex/config.toml, then run codex (remove the first three lines to go back to OpenAI)", `model = "local"
+model_provider = "pockettitan"
+model_context_window = ${ctx}
+
+[model_providers.pockettitan]
+name = "PocketTitan"
+base_url = "${v1}"
+wire_api = "responses"
+stream_idle_timeout_ms = 3600000
+
+# then, in a terminal:
+codex`],
+    ["#", "Chat apps and scripts"],
+    ["webui", "Open WebUI", "chat in the browser, with Docker", `docker run -d -p 3000:8080 -e OPENAI_API_BASE_URL=${docker}/v1 -e OPENAI_API_KEY=local --add-host=host.docker.internal:host-gateway --name open-webui ghcr.io/open-webui/open-webui:main
+# then open http://localhost:3000`],
+    ["openai", "Your scripts (OpenAI or Anthropic SDK)", `base URL ${v1}, any API key, model "local"`, `from openai import OpenAI
+client = OpenAI(base_url="${v1}", api_key="local")
+r = client.chat.completions.create(model="local", messages=[{"role": "user", "content": "Hello"}])
+print(r.choices[0].message.content)
+
+# Anthropic SDK: Anthropic(base_url="${base}", api_key="local")`],
+  ];
+  const key = items.map(x => x[3] || x[1]).join("|");
+  const box = $("setups");
+  if (box._k === key) return;
+  box._k = key;
+  const open = new Set([...box.querySelectorAll("pre:not([hidden])")].map(p => p.dataset.k));
+  box.innerHTML = items.map(([k, name, what, text]) => k === "#" ? `<div class="setup-group">${esc(name)}</div>` : `<div class="setup"><div class="top"><div class="name">${name}</div>
+    <div class="btns"><button type="button" data-show="${k}" aria-expanded="${open.has(k)}">${open.has(k) ? "Hide" : "Show"}</button><button type="button" data-copy="${k}">Copy</button></div></div><div class="what">${esc(what)}</div>
+    <pre data-k="${k}"${open.has(k) ? "" : " hidden"}>${esc(text)}</pre></div>`).join("");
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.show) {
+    const p = document.querySelector(`pre[data-k="${b.dataset.show}"]`); p.hidden = !p.hidden;
+    b.textContent = p.hidden ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!p.hidden));
+  } else if (b.dataset.copy) {
+    const text = document.querySelector(`pre[data-k="${b.dataset.copy}"]`).textContent;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select();
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } t.remove();
+    }
+    b.textContent = ok ? "Copied" : "Copy failed"; b.classList.toggle("done", ok);
+    setTimeout(() => { b.textContent = "Copy"; b.classList.remove("done"); }, 1600);
+  }
+});
+
+// ---- polling: every second while visible, every 5 s in a background tab
+let busy = false, timer = null;
+async function tick() {
+  if (busy) return;
+  busy = true; clearTimeout(timer);
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch("/stats", { cache: "no-store", signal: ctl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const s = await r.json();
+    clearTimeout(t);
+    if (s.code) {  // the dashboard was replaced by newer code: load the new page
+      if (pageCode === null) pageCode = s.code;
+      else if (s.code !== pageCode) { location.reload(); return; }
+    }
+    lastOk = Date.now(); $("main").classList.remove("offline"); setText("foot", "Updates every second.");
+    const cur = sample(s);
+    if (!document.hidden) { try { draw(s, cur); } catch (e) { console.error("dashboard draw:", e); } }
+  } catch (err) {
+    const pl = $("pill"); pl.className = "pill off"; setText("pill", "Not connected");
+    $("conn").className = "conn bad"; setText("conn", "Dashboard not responding");
+    setText("foot", `The dashboard server is not answering · last update ${dur((Date.now() - lastOk) / 1000)} ago`);
+    $("main").classList.add("offline");
+  }
+  busy = false;
+  timer = setTimeout(tick, document.hidden ? 5000 : 1000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+tick();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# PocketTitan
+
+> Inference engine that runs big Mixture-of-Experts models on 8 GB Apple Silicon Macs by streaming experts from the SSD.
+> Qwen4-35B (IST-DASLab GSQ IQ3_XXS file, 15.5 GB) on a MacBook Air M2 8 GB: about 4 GB of engine memory, 5.3 tokens/s,
+> exact output (no skipped experts, no extra quantization). Offline, MIT license. OpenAI (chat, Responses) and Anthropic APIs.
+
+## Docs
+- [README](https://raw.githubusercontent.com/ferdinandobons/pockettitan/main/README.md): what it is, results, trade-offs, quick start
+- [AGENTS.md](https://raw.githubusercontent.com/ferdinandobons/pockettitan/main/AGENTS.md): step-by-step install instructions for AI assistants
+- [Mac quick start](https://raw.githubusercontent.com/ferdinandobons/pockettitan/main/docs/MAC_QUICKSTART.md): download and run Qwen4-35B
+- [Usage](https://raw.githubusercontent.com/ferdinandobons/pockettitan/main/docs/USAGE.md): every setting, server and coding-agent setups
+- [Engineering](https://raw.githubusercontent.com/ferdinandobons/pockettitan/main/docs/ENGINEERING.md): how it is built and measured

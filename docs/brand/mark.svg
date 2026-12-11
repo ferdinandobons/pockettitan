@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="PocketTitan">
+  <!-- PocketTitan: a titan (the T) built from expert blocks, inside a pocket (small memory).
+       Block colours follow the memory tiers, fastest to slowest: VRAM green, RAM blue, disk grey. -->
+  <defs>
+    <linearGradient id="ptg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#32d583"/><stop offset="1" stop-color="#2e90fa"/>
+    </linearGradient>
+  </defs>
+  <path d="M9 9.5h46v30.5L32 56 9 40z" fill="none" stroke="url(#ptg)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M15 15.5h34" stroke="url(#ptg)" stroke-width="1.5" stroke-dasharray="2.8 2.2" stroke-linecap="round" opacity=".65"/>
+  <rect x="18" y="21" width="8" height="8" rx="1.8" fill="#32d583"/>
+  <rect x="28" y="21" width="8" height="8" rx="1.8" fill="#32d583"/>
+  <rect x="38" y="21" width="8" height="8" rx="1.8" fill="#32d583"/>
+  <rect x="28" y="31" width="8" height="8" rx="1.8" fill="#2e90fa"/>
+  <rect x="28" y="41" width="8" height="8" rx="1.8" fill="#98a2b3"/>
+</svg>

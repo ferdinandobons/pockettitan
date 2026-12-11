@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+bench/ssd_bench
+results/raw/
+
+# large regenerable traces (bench/runahead_trace.py)
+results/traces/ra_*.json
+pockettitan/_build/
+scratch/

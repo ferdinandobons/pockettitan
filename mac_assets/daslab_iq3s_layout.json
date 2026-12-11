@@ -1,0 +1,1320 @@
+{
+ "file": "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+ "data_offset": 11006752,
+ "layers": {
+  "0": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 1467093792,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ2_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 528,
+    "expert_bytes": 270336,
+    "offset": 1583551264,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ2_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 528,
+    "expert_bytes": 270336,
+    "offset": 1655976736,
+    "blocks_per_row": 8
+   }
+  },
+  "1": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 1753564704,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ1_M",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 448,
+    "expert_bytes": 229376,
+    "offset": 1870022176,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ1_M",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 448,
+    "expert_bytes": 229376,
+    "offset": 1931961888,
+    "blocks_per_row": 8
+   }
+  },
+  "2": {
+   "down": {
+    "type": "IQ2_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 164,
+    "expert_bytes": 335872,
+    "offset": 2062219552,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ2_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 528,
+    "expert_bytes": 270336,
+    "offset": 2149316896,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ2_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 528,
+    "expert_bytes": 270336,
+    "offset": 2221742368,
+    "blocks_per_row": 8
+   }
+  },
+  "3": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 2329293856,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ2_XS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 592,
+    "expert_bytes": 303104,
+    "offset": 2445751328,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ2_XS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 592,
+    "expert_bytes": 303104,
+    "offset": 2526565408,
+    "blocks_per_row": 8
+   }
+  },
+  "4": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 2631100448,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ2_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 656,
+    "expert_bytes": 335872,
+    "offset": 2747557920,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ2_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 656,
+    "expert_bytes": 335872,
+    "offset": 2836760608,
+    "blocks_per_row": 8
+   }
+  },
+  "5": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 2958662432,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 3075119904,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 3193682720,
+    "blocks_per_row": 8
+   }
+  },
+  "6": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 3342650912,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 3459108384,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 3577671200,
+    "blocks_per_row": 8
+   }
+  },
+  "7": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 3730442528,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 3846900000,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 3965462816,
+    "blocks_per_row": 8
+   }
+  },
+  "8": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 4107746592,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 4224204064,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 4330183968,
+    "blocks_per_row": 8
+   }
+  },
+  "9": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 4466569248,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 4583026720,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 4689006624,
+    "blocks_per_row": 8
+   }
+  },
+  "10": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 4825391904,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 4941849376,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 5060412192,
+    "blocks_per_row": 8
+   }
+  },
+  "11": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 5213576736,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 5330034208,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 5436014112,
+    "blocks_per_row": 8
+   }
+  },
+  "12": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 5568860704,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 5685318176,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 5791298080,
+    "blocks_per_row": 8
+   }
+  },
+  "13": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 5928797472,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 6045254944,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 6151234848,
+    "blocks_per_row": 8
+   }
+  },
+  "14": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 6287620128,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 6404077600,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 6522640416,
+    "blocks_per_row": 8
+   }
+  },
+  "15": {
+   "down": {
+    "type": "IQ3_XXS",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 196,
+    "expert_bytes": 401408,
+    "offset": 6682096416,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 6785970976,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 6904533792,
+    "blocks_per_row": 8
+   }
+  },
+  "16": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 7049963296,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 7166420768,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 7284983584,
+    "blocks_per_row": 8
+   }
+  },
+  "17": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 7435065888,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 7551523360,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 7670086176,
+    "blocks_per_row": 8
+   }
+  },
+  "18": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 7825542432,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 7941999904,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 8047979808,
+    "blocks_per_row": 8
+   }
+  },
+  "19": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 8191707168,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 8308164640,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 8426727456,
+    "blocks_per_row": 8
+   }
+  },
+  "20": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 8572156960,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 8688614432,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 8807177248,
+    "blocks_per_row": 8
+   }
+  },
+  "21": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 8959487776,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 9075945248,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 9194508064,
+    "blocks_per_row": 8
+   }
+  },
+  "22": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 9343476256,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ2_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 656,
+    "expert_bytes": 335872,
+    "offset": 9459933728,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ2_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 656,
+    "expert_bytes": 335872,
+    "offset": 9549136416,
+    "blocks_per_row": 8
+   }
+  },
+  "23": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 9677397280,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 9793854752,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 9912417568,
+    "blocks_per_row": 8
+   }
+  },
+  "24": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 10057847072,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 10174304544,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 10292867360,
+    "blocks_per_row": 8
+   }
+  },
+  "25": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 10442949664,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 10559407136,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 10677969952,
+    "blocks_per_row": 8
+   }
+  },
+  "26": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 10830083872,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 10946541344,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 11065104160,
+    "blocks_per_row": 8
+   }
+  },
+  "27": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 11214860832,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 11331318304,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 11449881120,
+    "blocks_per_row": 8
+   }
+  },
+  "28": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 11595310624,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 11711768096,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 11830330912,
+    "blocks_per_row": 8
+   }
+  },
+  "29": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 11979299104,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 12095756576,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 12214319392,
+    "blocks_per_row": 8
+   }
+  },
+  "30": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 12359355424,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 12475812896,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 12594375712,
+    "blocks_per_row": 8
+   }
+  },
+  "31": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 12747540256,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 12863997728,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 12982560544,
+    "blocks_per_row": 8
+   }
+  },
+  "32": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 13124057888,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 13240515360,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 13359078176,
+    "blocks_per_row": 8
+   }
+  },
+  "33": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 13504900640,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 13621358112,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 13739920928,
+    "blocks_per_row": 8
+   }
+  },
+  "34": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 13883908384,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 14000365856,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 14118928672,
+    "blocks_per_row": 8
+   }
+  },
+  "35": {
+   "down": {
+    "type": "IQ3_XXS",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 196,
+    "expert_bytes": 401408,
+    "offset": 14267898912,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 14371773472,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 14490336288,
+    "blocks_per_row": 8
+   }
+  },
+  "36": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 14635765792,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 14752223264,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 14870786080,
+    "blocks_per_row": 8
+   }
+  },
+  "37": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 15015822112,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 15132279584,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_XXS",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 784,
+    "expert_bytes": 401408,
+    "offset": 15238259488,
+    "blocks_per_row": 8
+   }
+  },
+  "38": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 15375758880,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 15492216352,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 15610779168,
+    "blocks_per_row": 8
+   }
+  },
+  "39": {
+   "down": {
+    "type": "IQ3_S",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 220,
+    "expert_bytes": 450560,
+    "offset": 15764009248,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 15880466720,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "IQ3_S",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 880,
+    "expert_bytes": 450560,
+    "offset": 15999029536,
+    "blocks_per_row": 8
+   }
+  },
+  "40": {
+   "down": {
+    "type": "Q4_K",
+    "row_len": 512,
+    "rows": 2048,
+    "experts": 256,
+    "row_bytes": 288,
+    "expert_bytes": 589824,
+    "offset": 16142495008,
+    "blocks_per_row": 2
+   },
+   "gate": {
+    "type": "Q4_K",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 1152,
+    "expert_bytes": 589824,
+    "offset": 16294079776,
+    "blocks_per_row": 8
+   },
+   "up": {
+    "type": "Q4_K",
+    "row_len": 2048,
+    "rows": 512,
+    "experts": 256,
+    "row_bytes": 1152,
+    "expert_bytes": 589824,
+    "offset": 16447769888,
+    "blocks_per_row": 8
+   }
+  }
+ },
+ "note": "gate/up rows = one neuron each (row_len = hidden): any neuron group is a contiguous byte range per tensor. down rows = one output dim each, blocks of 256 along the neurons: a down read can address only whole 256-neuron halves (strided: one block per row) without requantizing.",
+ "mean_expert_bytes": 1293137.1707317072
+}

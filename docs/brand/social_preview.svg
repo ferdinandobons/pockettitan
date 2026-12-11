@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <radialGradient id="glow" cx="0.25" cy="0.55" r="0.6">
+      <stop offset="0" stop-color="#1c2538"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </radialGradient>
+    <!-- club silhouette, as in the logo -->
+    <g id="club">
+      <path d="M -11,0 L -25,-120 Q -28,-150 0,-150 Q 28,-150 25,-120 L 11,0 Q 0,9 -11,0 Z"/>
+      <circle cx="-25" cy="-122" r="9"/><circle cx="26" cy="-102" r="9"/><circle cx="-21" cy="-72" r="9"/>
+      <circle cx="10" cy="-148" r="9"/><circle cx="22" cy="-50" r="9"/><circle cx="2" cy="-110" r="7"/>
+      <circle cx="-6" cy="-58" r="6"/><circle cx="8" cy="-80" r="5"/>
+    </g>
+    <mask id="clubm"><use href="#club" fill="white"/></mask>
+    <clipPath id="headhi"><ellipse rx="100" ry="90"/></clipPath>
+    <clipPath id="fisthi"><circle r="25"/></clipPath>
+    <clipPath id="fist2hi"><circle r="21"/></clipPath>
+    <path id="pocket" d="M 56,292 H 432 Q 448,292 448,308 V 402 Q 448,424 428,432 L 270,494 Q 246,502 222,494 L 60,432 Q 40,424 40,402 V 308 Q 40,292 56,292 Z"/>
+    <mask id="pocketm"><use href="#pocket" fill="white"/></mask>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#glow)"/>
+
+  <!-- the club, raised and held -->
+  <g transform="translate(452,418) rotate(32) scale(1.62)">
+    <use href="#club" fill="#f28c28"/>
+    <g mask="url(#clubm)"><use href="#club" fill="#d9701a" transform="translate(6.13,1.84)"/></g>
+  </g>
+
+  <!-- arm coming out of the pocket -->
+  <path d="M 412,452 Q 428,400 462,372" stroke="#d9701a" stroke-width="36" stroke-linecap="round" fill="none"/>
+  <path d="M 408,452 Q 422,402 456,374" stroke="#f28c28" stroke-width="28" stroke-linecap="round" fill="none"/>
+
+  <!-- the troll, leaning out, three-quarter view, looking at the text -->
+  <g transform="translate(262,322) rotate(-7) scale(1.6)">
+    <path d="M -78,-54 C -98,-90 -86,-124 -58,-138 C -64,-114 -56,-92 -38,-72 Z" fill="#f7edd8" stroke="#f7edd8" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M 66,-58 C 82,-92 74,-122 52,-136 C 56,-112 50,-90 34,-72 Z" fill="#f7edd8" stroke="#f7edd8" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M -88,-22 L -136,-26 L -94,20 Z" fill="#f28c28" stroke="#f28c28" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M 90,-20 L 120,-22 L 94,14 Z" fill="#d9701a" stroke="#d9701a" stroke-width="10" stroke-linejoin="round"/>
+    <ellipse rx="100" ry="90" fill="#d9701a"/>
+    <ellipse cx="-12" cy="-12" rx="100" ry="90" fill="#f28c28" clip-path="url(#headhi)"/>
+    <ellipse cx="-22" cy="-6" rx="17" ry="21" fill="#14171d"/><circle cx="-16" cy="-14" r="6.5" fill="#f7edd8"/>
+    <ellipse cx="50" cy="-6" rx="15" ry="21" fill="#14171d"/><circle cx="55" cy="-14" r="6" fill="#f7edd8"/>
+    <path d="M 2,35 H 25 L 14,64 Z" fill="#ffffff" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+
+  <!-- the pocket, seen slightly from the side -->
+  <g transform="translate(22,96) skewY(-3) scale(1.08)">
+    <use href="#pocket" fill="#2255b8"/>
+    <g mask="url(#pocketm)"><use href="#pocket" fill="#2f6fe0" transform="translate(-20,-12)"/></g>
+    <path d="M 70,344 H 398" stroke="#f28c28" stroke-width="16" stroke-linecap="round"/>
+  </g>
+
+  <!-- left hand on the pocket edge -->
+  <g transform="translate(150,395)">
+    <circle r="21" fill="#d9701a"/>
+    <circle cx="-5" cy="-5" r="21" fill="#f28c28" clip-path="url(#fist2hi)"/>
+  </g>
+
+  <!-- fist around the club handle -->
+  <g transform="translate(462,370)">
+    <circle r="25" fill="#d9701a"/>
+    <circle cx="-6" cy="-6" r="25" fill="#f28c28" clip-path="url(#fisthi)"/>
+  </g>
+
+  <!-- text -->
+  <g font-family="'Segoe UI', 'SF Pro Display', Inter, Helvetica, Arial, sans-serif">
+    <text x="610" y="210" font-size="84" font-weight="800" fill="#f7edd8">Pocket<tspan fill="#f28c28">Titan</tspan></text>
+    <text x="614" y="282" font-size="40" font-weight="700" fill="#ffffff">Big AI models on an 8 GB Mac.</text>
+    <text x="614" y="328" font-size="25" fill="#9aa4b2">No skipped experts, no extra quantization, no shortcuts.</text>
+    <g font-size="25" font-weight="700">
+      <rect x="614" y="388" width="250" height="64" rx="14" fill="#161b22" stroke="#2f6fe0" stroke-width="2"/>
+      <text x="739" y="429" text-anchor="middle" fill="#ffffff">15.5 GB model</text>
+      <rect x="882" y="388" width="250" height="64" rx="14" fill="#161b22" stroke="#2f6fe0" stroke-width="2"/>
+      <text x="1007" y="429" text-anchor="middle" fill="#ffffff">~4 GB of memory</text>
+      <rect x="614" y="468" width="250" height="64" rx="14" fill="#161b22" stroke="#f28c28" stroke-width="2"/>
+      <text x="739" y="509" text-anchor="middle" fill="#ffffff">5.3 tokens/s</text>
+      <rect x="882" y="468" width="250" height="64" rx="14" fill="#161b22" stroke="#f28c28" stroke-width="2"/>
+      <text x="1007" y="509" text-anchor="middle" fill="#ffffff">exact answers</text>
+    </g>
+    <text x="614" y="586" font-size="22" fill="#6e7681">Qwen4-35B on a MacBook Air M2 · offline · open source (MIT)</text>
+  </g>
+</svg>

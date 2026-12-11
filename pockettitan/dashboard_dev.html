@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketTitan · details for developers</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MDQsMzMwKSByb3RhdGUoMjIpIHNjYWxlKDEuNDUpIj48bWFzayBpZD0iaWNtIj48cGF0aCBkPSJNIC0xMSwwIEwgLTI1LC0xMjAgUSAtMjgsLTE1MCAwLC0xNTAgUSAyOCwtMTUwIDI1LC0xMjAgTCAxMSwwIFEgMCw5IC0xMSwwIFoiIGZpbGw9IndoaXRlIi8+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTEyMiIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSIyNiIgY3k9Ii0xMDIiIHI9IjkiIGZpbGw9IndoaXRlIi8+PGNpcmNsZSBjeD0iLTIxIiBjeT0iLTcyIiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE0OCIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSIyMiIgY3k9Ii01MCIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSIyIiBjeT0iLTExMCIgcj0iNyIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSItNiIgY3k9Ii01OCIgcj0iNiIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSI4IiBjeT0iLTgwIiByPSI1IiBmaWxsPSJ3aGl0ZSIvPjwvbWFzaz48cGF0aCBkPSJNIC0xMSwwIEwgLTI1LC0xMjAgUSAtMjgsLTE1MCAwLC0xNTAgUSAyOCwtMTUwIDI1LC0xMjAgTCAxMSwwIFEgMCw5IC0xMSwwIFoiIGZpbGw9IiNmMjhjMjgiLz48Y2lyY2xlIGN4PSItMjUiIGN5PSItMTIyIiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iMjYiIGN5PSItMTAyIiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iLTIxIiBjeT0iLTcyIiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iMTAiIGN5PSItMTQ4IiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iMjIiIGN5PSItNTAiIHI9IjkiIGZpbGw9IiNmMjhjMjgiLz48Y2lyY2xlIGN4PSIyIiBjeT0iLTExMCIgcj0iNyIgZmlsbD0iI2YyOGMyOCIvPjxjaXJjbGUgY3g9Ii02IiBjeT0iLTU4IiByPSI2IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iOCIgY3k9Ii04MCIgcj0iNSIgZmlsbD0iI2YyOGMyOCIvPjxnIG1hc2s9InVybCgjaWNtKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNi4xMywxLjg0KSI+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTIwIFEgLTI4LC0xNTAgMCwtMTUwIFEgMjgsLTE1MCAyNSwtMTIwIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZDk3MDFhIi8+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTEyMiIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iLTEwMiIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii03MiIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE0OCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iLTUwIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PGNpcmNsZSBjeD0iMiIgY3k9Ii0xMTAiIHI9IjciIGZpbGw9IiNkOTcwMWEiLz48Y2lyY2xlIGN4PSItNiIgY3k9Ii01OCIgcj0iNiIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjgiIGN5PSItODAiIHI9IjUiIGZpbGw9IiNkOTcwMWEiLz48L2c+PC9nPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMTQsMjA0KSBzY2FsZSgxLjMpIj48cGF0aCBkPSJNIC03OCwtNTQgQyAtOTgsLTkwIC04NiwtMTI0IC01OCwtMTM4IEMgLTY0LC0xMTQgLTU2LC05MiAtMzgsLTcyIFoiIGZpbGw9IiNmN2VkZDgiIHN0cm9rZT0iI2Y3ZWRkOCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTSA3OCwtNTQgQyA5OCwtOTAgODYsLTEyNCA1OCwtMTM4IEMgNjQsLTExNCA1NiwtOTIgMzgsLTcyIFoiIGZpbGw9IiNmN2VkZDgiIHN0cm9rZT0iI2Y3ZWRkOCIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTSAtODgsLTIyIEwgLTEzMCwtMjQgTCAtOTQsMTggWiIgZmlsbD0iI2YyOGMyOCIgc3Ryb2tlPSIjZjI4YzI4IiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTSA4OCwtMjIgTCAxMzAsLTI0IEwgOTQsMTggWiIgZmlsbD0iI2Q5NzAxYSIgc3Ryb2tlPSIjZDk3MDFhIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNsaXBQYXRoIGlkPSJoaSI+PGVsbGlwc2Ugcng9IjEwMCIgcnk9IjkwIi8+PC9jbGlwUGF0aD48ZWxsaXBzZSByeD0iMTAwIiByeT0iOTAiIGZpbGw9IiNkOTcwMWEiLz48ZWxsaXBzZSBjeD0iLTEyIiBjeT0iLTEyIiByeD0iMTAwIiByeT0iOTAiIGZpbGw9IiNmMjhjMjgiIGNsaXAtcGF0aD0idXJsKCNoaSkiLz48ZWxsaXBzZSBjeD0iLTM4IiBjeT0iLTYiIHJ4PSIxNyIgcnk9IjIxIiBmaWxsPSIjMTQxNzFkIi8+PGNpcmNsZSBjeD0iLTQ0IiBjeT0iLTE0IiByPSI2LjUiIGZpbGw9IiNmN2VkZDgiLz48ZWxsaXBzZSBjeD0iMzgiIGN5PSItNiIgcng9IjE3IiByeT0iMjEiIGZpbGw9IiMxNDE3MWQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9Ii0xNCIgcj0iNi41IiBmaWxsPSIjZjdlZGQ4Ii8+PHBhdGggZD0iTSAtMTIsMzUgSCAxMyBMIDEsNjYgWiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PG1hc2sgaWQ9ImlwbSI+PHBhdGggZD0iTSA1NiwyOTIgSCA0MzIgUSA0NDgsMjkyIDQ0OCwzMDggViA0MDIgUSA0NDgsNDI0IDQyOCw0MzIgTCAyNzAsNDk0IFEgMjQ2LDUwMiAyMjIsNDk0IEwgNjAsNDMyIFEgNDAsNDI0IDQwLDQwMiBWIDMwOCBRIDQwLDI5MiA1NiwyOTIgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSA1NiwyOTIgSCA0MzIgUSA0NDgsMjkyIDQ0OCwzMDggViA0MDIgUSA0NDgsNDI0IDQyOCw0MzIgTCAyNzAsNDk0IFEgMjQ2LDUwMiAyMjIsNDk0IEwgNjAsNDMyIFEgNDAsNDI0IDQwLDQwMiBWIDMwOCBRIDQwLDI5MiA1NiwyOTIgWiIgZmlsbD0iIzIyNTViOCIvPjxnIG1hc2s9InVybCgjaXBtKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTEzLC0xMSkiPjxwYXRoIGQ9Ik0gNTYsMjkyIEggNDMyIFEgNDQ4LDI5MiA0NDgsMzA4IFYgNDAyIFEgNDQ4LDQyNCA0MjgsNDMyIEwgMjcwLDQ5NCBRIDI0Niw1MDIgMjIyLDQ5NCBMIDYwLDQzMiBRIDQwLDQyNCA0MCw0MDIgViAzMDggUSA0MCwyOTIgNTYsMjkyIFoiIGZpbGw9IiMyZjZmZTAiLz48L2c+PC9nPjxwYXRoIGQ9Ik0gNzYsMzQ2IEggNDA0IiBzdHJva2U9IiNmMjhjMjgiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPg0KPC9zdmc+DQo=">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0e12; --card: #161a21; --ink: #e9ecf1; --mute: #98a1b0; --line: #262c36; --tipbg: #f2f4f7; --tipink: #14171c;
+    /* one palette, validated for the dark surface (dataviz validator: lightness band, chroma, contrast >= 3:1, adjacent pairs
+       distinct for normal and colour-blind vision). One meaning per colour across the page:
+       green = GPU/VRAM, blue = RAM/CPU, aqua = loaded ahead, red = disk, violet = substitute, ochre = skipped, greys = not data. */
+    --vram: #0aac23; --ram: #338ced; --pre: #00a888; --hot: #eb6263; --sub: #9887ef; --skip: #d28e05;
+    --fixed: #98a2b3; --gpuw: #5d6676; --other: #3b4350; --disk: #4a5262;
+    /* states reuse the same hues: good = green, attention = ochre, problem = red, thinking = violet, links = blue */
+    --amber: var(--skip); --red: var(--hot); --good: var(--vram); --link: var(--ram); --think: var(--sub);
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  header { display: flex; align-items: center; gap: 12px; padding: 7px 16px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+  header h1 img { width: 36px; height: 36px; }
+  header .model { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; padding-left: 12px; border-left: 1px solid var(--line); cursor: help; }
+  .state { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--line); white-space: nowrap; }
+  .pill.decode { background: color-mix(in srgb, var(--good) 22%, var(--card)); box-shadow: inset 0 0 0 1px var(--good); }
+  .pill.prefill { background: color-mix(in srgb, var(--amber) 22%, var(--card)); box-shadow: inset 0 0 0 1px var(--amber); }
+  .pill.thinking { background: color-mix(in srgb, var(--think) 22%, var(--card)); box-shadow: inset 0 0 0 1px var(--think); }
+  .pill.off { background: color-mix(in srgb, var(--red) 22%, var(--card)); box-shadow: inset 0 0 0 1px var(--red); }
+  .prog { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: none; }
+  .prog > div { height: 100%; background: var(--amber); width: 0; transition: width .4s; }
+  #warn { display: none; max-width: 1400px; margin: 10px auto 0; padding: 0 14px; }
+  #warn div { background: color-mix(in srgb, var(--amber) 14%, var(--card)); border: 1px solid var(--amber); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-bottom: 6px; }
+  #warn div.bad { background: color-mix(in srgb, var(--red) 14%, var(--card)); border-color: var(--red); }
+  main { padding: 10px 14px 24px; display: grid; gap: 10px; grid-template-columns: repeat(12, 1fr); max-width: 1400px; margin: 0 auto; transition: opacity .3s; }
+  main.offline { opacity: .45; }
+  main.noeng .eng { opacity: .6; }
+  #empty { display: none; grid-column: span 12; font-size: 14px; }
+  main.noeng #empty { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; scroll-margin-top: 60px; }
+  .card.stale .v, .card.stale .bar, .card.stale .legend { opacity: .55; }
+  .card h2, .card summary { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--mute); margin: 0 0 8px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .card summary { cursor: pointer; margin: 0; list-style: none; } .card summary::-webkit-details-marker { display: none; }
+  .card summary::before { content: "▸"; font-size: 11px; } details[open] > summary::before { content: "▾"; } details[open] > summary { margin-bottom: 8px; }
+  .tag { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11.5px; }
+  .q { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--mute);
+       color: var(--mute); font-size: 10.5px; font-weight: 700; cursor: help; text-transform: none; letter-spacing: 0; flex: none; user-select: none; background: none; padding: 0; font-family: inherit; }
+  .q:hover, .q:focus { color: var(--ink); border-color: var(--ink); outline: none; }
+  [data-h]:not(.q) { cursor: help; }
+  [data-h]:focus-visible { outline: 2px solid var(--ram); outline-offset: 2px; }
+  .legend [data-h], dt[data-h], th[data-h] { text-decoration: underline dotted var(--mute); text-underline-offset: 3px; }
+  #tip { position: fixed; z-index: 10; max-width: 340px; padding: 9px 11px; border-radius: 8px; background: var(--tipbg); color: var(--tipink);
+         font-size: 12.5px; line-height: 1.45; box-shadow: 0 6px 24px rgba(0,0,0,.4); display: none; pointer-events: none; white-space: pre-line; }
+  #tip b { font-weight: 700; }
+  .kpi { grid-column: span 3; }
+  .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .v.word { font-size: 19px; }
+  .u { color: var(--mute); font-size: 12.5px; margin-left: 4px; }
+  .s { color: var(--mute); font-size: 12.5px; margin-top: 1px; }
+  .s b { color: var(--ink); font-weight: 600; }
+  .v.amber { color: var(--amber); } .v.red { color: var(--red); } .v.good { color: var(--good); }
+  .w6 { grid-column: span 6; } .w4 { grid-column: span 4; } .w8 { grid-column: span 8; } .w12 { grid-column: span 12; }
+  .side { grid-column: span 4; display: grid; gap: 10px; align-content: start; }
+  @media (max-width: 1000px) { .kpi { grid-column: span 6; } }
+  @media (max-width: 820px) { .w6, .w4, .w8, .side { grid-column: span 12; } }
+  @media (max-width: 520px) { .kpi { grid-column: span 12; } main { padding: 8px; } header { padding: 6px 10px; } }
+  .bar { display: flex; gap: 1px; height: 20px; border-radius: 5px; overflow: hidden; background: var(--line); position: relative; }
+  .bar > div { height: 100%; transition: width .4s; min-width: 0; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+  .bar > div.hatch { background-image: repeating-linear-gradient(135deg, rgba(0,0,0,.28) 0 3px, transparent 3px 7px); }
+  .bar.small { height: 12px; margin-top: 6px; }
+  .budget { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red) !important; }
+  .legend { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 6px; font-size: 12.5px; color: var(--mute); }
+  .legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  canvas { width: 100%; display: block; }
+  #tr-tps, #tr-mbt { height: 80px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 820px) { .charts { grid-template-columns: 1fr; } }
+  .ct { font-size: 12.5px; font-weight: 600; margin-bottom: 3px; } .ct .cu { color: var(--mute); font-weight: 400; margin-left: 4px; }
+  .ct.sub { margin-top: 10px; }
+  .glance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .glance .dot { margin-right: 6px; vertical-align: 3px; }
+  .tw { overflow-x: auto; }
+  .txt { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 800px) { .txt { grid-template-columns: 1fr; } }
+  .txt pre { margin: 4px 0 0; height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12.5px/1.45 ui-monospace, Consolas, monospace;
+             background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .txt .think { opacity: .55; font-style: italic; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; } th { color: var(--mute); font-weight: 600; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 13px; }
+  dt { color: var(--mute); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .note { color: var(--mute); font-size: 12.5px; margin-top: 6px; }
+  .note b { color: var(--ink); }
+  .intro { font-size: 13.5px; }
+  .intro #intro { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; text-transform: none; letter-spacing: 0; }
+  .intro h3 { font-size: 13px; margin: 8px 0 4px; color: var(--ink); }
+  .intro p { margin: 0 0 6px; } .intro ul { margin: 0; padding-left: 18px; } .intro li { margin: 2px 0; }
+  .intro .lead { grid-column: 1 / -1; max-width: 1000px; }
+  a { color: var(--link); text-decoration: none; } a:hover { text-decoration: underline; }
+  .card.flash { box-shadow: 0 0 0 2px var(--link); transition: box-shadow .2s; }
+  .maptools { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--mute); margin-bottom: 6px; }
+  .maptools label { cursor: pointer; }
+  .mapwrap { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; }
+  .axis { font-size: 12px; color: var(--mute); display: flex; justify-content: space-between; }
+  .axis.v { flex-direction: column; text-align: right; }
+  #map { cursor: crosshair; image-rendering: pixelated; }
+  #mapinfo { font-size: 12.5px; min-height: 18px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMjgsLTIyKSI+PGc+PGVsbGlwc2UgY3g9IjI1NiIgY3k9IjMxNCIgcng9IjEwMCIgcnk9IjM4IiBmaWxsPSIjZjI4YzI4Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM1MCwzMTIpIHJvdGF0ZSgzNikiPjxnPjxjaXJjbGUgY3g9IjI2IiBjeT0iLTE0NCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iLTkyIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PC9nPjxnPjxtYXNrIGlkPSJoNmMxY2xrIj48Y2lyY2xlIGN4PSItMjUiIGN5PSItMTY0IiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii0xMTQiIHI9IjkiIGZpbGw9IndoaXRlIi8+PGNpcmNsZSBjeD0iMTAiIGN5PSItMTkwIiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjwvbWFzaz48Y2lyY2xlIGN4PSItMjUiIGN5PSItMTY0IiByPSI5IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iLTIxIiBjeT0iLTExNCIgcj0iOSIgZmlsbD0iI2YyOGMyOCIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE5MCIgcj0iOSIgZmlsbD0iI2YyOGMyOCIvPjxnIG1hc2s9InVybCgjaDZjMWNsaykiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQuMjMsMC4zOCkiPjxjaXJjbGUgY3g9Ii0yNSIgY3k9Ii0xNjQiIHI9IjkiIGZpbGw9IiNkOTcwMWEiLz48Y2lyY2xlIGN4PSItMjEiIGN5PSItMTE0IiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PGNpcmNsZSBjeD0iMTAiIGN5PSItMTkwIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PC9nPjwvZz48L2c+PGc+PG1hc2sgaWQ9Img2YzFjbHMiPjxwYXRoIGQ9Ik0gLTExLDAgTCAtMjUsLTE2MiBRIC0yOCwtMTkyIDAsLTE5MiBRIDI4LC0xOTIgMjUsLTE2MiBMIDExLDAgUSAwLDkgLTExLDAgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTYyIFEgLTI4LC0xOTIgMCwtMTkyIFEgMjgsLTE5MiAyNSwtMTYyIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZjI4YzI4Ii8+PGcgbWFzaz0idXJsKCNoNmMxY2xzKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNy4wOSwwLjQxKSI+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTYyIFEgLTI4LC0xOTIgMCwtMTkyIFEgMjgsLTE5MiAyNSwtMTYyIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZDk3MDFhIi8+PC9nPjwvZz48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM1MCwzMTIpIHJvdGF0ZSgzNikiPjxjaXJjbGUgY3g9IjIiIGN5PSItMTUyIiByPSI3IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iLTYiIGN5PSItMTAwIiByPSI2IiBmaWxsPSIjZjI4YzI4Ii8+PGNpcmNsZSBjeD0iOCIgY3k9Ii0xMjIiIHI9IjUiIGZpbGw9IiNmMjhjMjgiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU2LDIyMCkiPjxtYXNrIGlkPSJoNmMxaG4iPjxwYXRoIGQ9Ik0gLTc4LC01NCBDIC05OCwtOTAgLTg2LC0xMjQgLTU4LC0xMzggQyAtNjQsLTExNCAtNTYsLTkyIC0zOCwtNzIgWiIgZmlsbD0id2hpdGUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0gNzgsLTU0IEMgOTgsLTkwIDg2LC0xMjQgNTgsLTEzOCBDIDY0LC0xMTQgNTYsLTkyIDM4LC03MiBaIiBmaWxsPSJ3aGl0ZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9tYXNrPjxwYXRoIGQ9Ik0gLTc4LC01NCBDIC05OCwtOTAgLTg2LC0xMjQgLTU4LC0xMzggQyAtNjQsLTExNCAtNTYsLTkyIC0zOCwtNzIgWiIgZmlsbD0iI2UyZDViNiIgc3Ryb2tlPSIjZTJkNWI2IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNIDc4LC01NCBDIDk4LC05MCA4NiwtMTI0IDU4LC0xMzggQyA2NCwtMTE0IDU2LC05MiAzOCwtNzIgWiIgZmlsbD0iI2UyZDViNiIgc3Ryb2tlPSIjZTJkNWI2IiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyBtYXNrPSJ1cmwoI2g2YzFobikiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC00LjUwLC00LjAwKSI+PHBhdGggZD0iTSAtNzgsLTU0IEMgLTk4LC05MCAtODYsLTEyNCAtNTgsLTEzOCBDIC02NCwtMTE0IC01NiwtOTIgLTM4LC03MiBaIiBmaWxsPSIjZjdlZGQ4IiBzdHJva2U9IiNmN2VkZDgiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0gNzgsLTU0IEMgOTgsLTkwIDg2LC0xMjQgNTgsLTEzOCBDIDY0LC0xMTQgNTYsLTkyIDM4LC03MiBaIiBmaWxsPSIjZjdlZGQ4IiBzdHJva2U9IiNmN2VkZDgiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvZz48L2c+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1NiwyMjApIj48cGF0aCBkPSJNIC04OCwtMjIgTCAtMTMwLC0yNCBMIC05NCwxOCBaIiBmaWxsPSIjZjI4YzI4IiBzdHJva2U9IiNmMjhjMjgiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNIDg4LC0yMiBMIDEzMCwtMjQgTCA5NCwxOCBaIiBmaWxsPSIjZDk3MDFhIiBzdHJva2U9IiNkOTcwMWEiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZWxsaXBzZSByeD0iMTAwIiByeT0iOTAiIGZpbGw9IiNmMjhjMjgiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU2LDIyMCkiPjxjbGlwUGF0aCBpZD0iaDZjMSI+PGVsbGlwc2Ugcng9IjEwMCIgcnk9IjkwIi8+PC9jbGlwUGF0aD48cGF0aCBkPSJNIC0xMjAsLTEyMCBIIDEyMCBWIDEyMCBIIC0xMjAgWiBNIC04LC05OCBhIDEwMCA5MCAwIDEgMCAwLjAxLDAgWiIgZmlsbC1ydWxlPSJldmVub2RkIiBmaWxsPSIjZDk3MDFhIiBjbGlwLXBhdGg9InVybCgjaDZjMSkiLz48cGF0aCBkPSJNIC05OCwtMTYgTCAtMTIwLC0xOSBMIC0xMDEsNCBaIiBmaWxsPSIjZDk3MDFhIiBzdHJva2U9IiNkOTcwMWEiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0gOTgsLTE2IEwgMTIwLC0xOSBMIDEwMSw0IFoiIGZpbGw9IiNkOTcwMWEiIHN0cm9rZT0iI2Q5NzAxYSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGVsbGlwc2UgY3g9Ii02NiIgY3k9IjI4IiByeD0iMTUiIHJ5PSI5IiBmaWxsPSIjZDk3MDFhIi8+PGVsbGlwc2UgY3g9IjY2IiBjeT0iMjgiIHJ4PSIxNSIgcnk9IjkiIGZpbGw9IiNkOTcwMWEiLz48ZWxsaXBzZSBjeD0iLTM4IiBjeT0iLTgiIHJ4PSIxNCIgcnk9IjE4IiBmaWxsPSIjMTQxNzFkIi8+PGNpcmNsZSBjeD0iLTQzIiBjeT0iLTE1IiByPSI1LjUiIGZpbGw9IiNmN2VkZDgiLz48ZWxsaXBzZSBjeD0iMzgiIGN5PSItOCIgcng9IjE0IiByeT0iMTgiIGZpbGw9IiMxNDE3MWQiLz48Y2lyY2xlIGN4PSIzMyIgY3k9Ii0xNSIgcj0iNS41IiBmaWxsPSIjZjdlZGQ4Ii8+PHBhdGggZD0iTSA2LDM4LjUgTCAxOCwzNyBMIDEyLDUyIFoiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNIC0yMSwzMCBRIDAsNTAgMjMsMjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE0MTcxZCIgc3Ryb2tlLXdpZHRoPSI2LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48cGF0aCBkPSJNIDMzMC4wLDMzNC4wIEwgMzQ4LjAsMjg1LjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q5NzAxYSIgc3Ryb2tlLXdpZHRoPSIyNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjxnPjxwYXRoIGQ9Ik0gMzI3LjAsMzMxLjUgTCAzNDUuMCwyODMuMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjI4YzI4IiBzdHJva2Utd2lkdGg9IjI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PGc+PG1hc2sgaWQ9Img2YzFwayI+PHBhdGggZD0iTSAxMTIsMjk2IEggNDAwIFEgNDA2LDI5NiA0MDYsMzAyIFYgNDA4IFEgNDA2LDQyNCAzOTIsNDMwIEwgMjcwLDQ3NCBRIDI1Niw0ODAgMjQyLDQ3NCBMIDEyMCw0MzAgUSAxMDYsNDI0IDEwNiw0MDggViAzMDIgUSAxMDYsMjk2IDExMiwyOTYgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSAxMTIsMjk2IEggNDAwIFEgNDA2LDI5NiA0MDYsMzAyIFYgNDA4IFEgNDA2LDQyNCAzOTIsNDMwIEwgMjcwLDQ3NCBRIDI1Niw0ODAgMjQyLDQ3NCBMIDEyMCw0MzAgUSAxMDYsNDI0IDEwNiw0MDggViAzMDIgUSAxMDYsMjk2IDExMiwyOTYgWiIgZmlsbD0iIzIyNTViOCIvPjxnIG1hc2s9InVybCgjaDZjMXBrKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTcuMDAsLTYuMDApIj48cGF0aCBkPSJNIDExMiwyOTYgSCA0MDAgUSA0MDYsMjk2IDQwNiwzMDIgViA0MDggUSA0MDYsNDI0IDM5Miw0MzAgTCAyNzAsNDc0IFEgMjU2LDQ4MCAyNDIsNDc0IEwgMTIwLDQzMCBRIDEwNiw0MjQgMTA2LDQwOCBWIDMwMiBRIDEwNiwyOTYgMTEyLDI5NiBaIiBmaWxsPSIjMmY2ZmUwIi8+PC9nPjwvZz48L2c+PHJlY3QgeD0iMTA2IiB5PSIzMzAiIHdpZHRoPSIzMDAiIGhlaWdodD0iNi41IiBmaWxsPSIjMjI1NWI4Ii8+PHBhdGggZD0iTSAxMjQsMzUwIFYgNDA0IFEgMTI0LDQxNCAxMzMsNDE4IEwgMjUwLDQ2MCBRIDI1Niw0NjIgMjYyLDQ2MCBMIDM3OSw0MTggUSAzODgsNDE0IDM4OCw0MDQgViAzNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2YyOGMyOCIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1kYXNoYXJyYXk9IjE0IDkiLz48Y2xpcFBhdGggaWQ9Im1jIj48cGF0aCBkPSJNIDExMiwyOTYgSCA0MDAgUSA0MDYsMjk2IDQwNiwzMDIgViA0MDggUSA0MDYsNDI0IDM5Miw0MzAgTCAyNzAsNDc0IFEgMjU2LDQ4MCAyNDIsNDc0IEwgMTIwLDQzMCBRIDEwNiw0MjQgMTA2LDQwOCBWIDMwMiBRIDEwNiwyOTYgMTEyLDI5NiBaIi8+PC9jbGlwUGF0aD48ZyBjbGlwLXBhdGg9InVybCgjbWMpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0LDUpIj48Zz48cGF0aCBkPSJNIDEyOCwzMDEgUSAxMjgsMjgyIDE0NiwyODIgSCAxNjIgUSAxODAsMjgyIDE4MCwzMDEgViAzMTEgYSAxMywxMyAwIDAgMSAtMjYsMCBhIDEzLDEzIDAgMCAxIC0yNiwwIFoiIGZpbGw9IiMyMjU1YjgiLz48L2c+PC9nPjwvZz48Zz48bWFzayBpZD0ibXMiPjxwYXRoIGQ9Ik0gMTI4LDMwMSBRIDEyOCwyODIgMTQ2LDI4MiBIIDE2MiBRIDE4MCwyODIgMTgwLDMwMSBWIDMxMSBhIDEzLDEzIDAgMCAxIC0yNiwwIGEgMTMsMTMgMCAwIDEgLTI2LDAgWiIgZmlsbD0id2hpdGUiLz48ZWxsaXBzZSBjeD0iMTg0IiBjeT0iMjg4IiByeD0iMTIuNSIgcnk9IjkuNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIwIDE4NCAyODgpIiBmaWxsPSJ3aGl0ZSIvPjwvbWFzaz48cGF0aCBkPSJNIDEyOCwzMDEgUSAxMjgsMjgyIDE0NiwyODIgSCAxNjIgUSAxODAsMjgyIDE4MCwzMDEgViAzMTEgYSAxMywxMyAwIDAgMSAtMjYsMCBhIDEzLDEzIDAgMCAxIC0yNiwwIFoiIGZpbGw9IiNkOTcwMWEiLz48ZWxsaXBzZSBjeD0iMTg0IiBjeT0iMjg4IiByeD0iMTIuNSIgcnk9IjkuNSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIwIDE4NCAyODgpIiBmaWxsPSIjZDk3MDFhIi8+PGcgbWFzaz0idXJsKCNtcykiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zLjIwLC0zLjIwKSI+PHBhdGggZD0iTSAxMjgsMzAxIFEgMTI4LDI4MiAxNDYsMjgyIEggMTYyIFEgMTgwLDI4MiAxODAsMzAxIFYgMzExIGEgMTMsMTMgMCAwIDEgLTI2LDAgYSAxMywxMyAwIDAgMSAtMjYsMCBaIiBmaWxsPSIjZjI4YzI4Ii8+PGVsbGlwc2UgY3g9IjE4NCIgY3k9IjI4OCIgcng9IjEyLjUiIHJ5PSI5LjUiIHRyYW5zZm9ybT0icm90YXRlKC0yMCAxODQgMjg4KSIgZmlsbD0iI2YyOGMyOCIvPjwvZz48L2c+PC9nPjxwYXRoIGQ9Ik0gMTU0LDMxMyBWIDMwMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDk3MDFhIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiAvPjxjbGlwUGF0aCBpZD0iZmMzNiI+PHBhdGggZD0iTSAxMTIsMjk2IEggNDAwIFEgNDA2LDI5NiA0MDYsMzAyIFYgNDA4IFEgNDA2LDQyNCAzOTIsNDMwIEwgMjcwLDQ3NCBRIDI1Niw0ODAgMjQyLDQ3NCBMIDEyMCw0MzAgUSAxMDYsNDI0IDEwNiw0MDggViAzMDIgUSAxMDYsMjk2IDExMiwyOTYgWiIvPjwvY2xpcFBhdGg+PGcgY2xpcC1wYXRoPSJ1cmwoI2ZjMzYpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0LDUpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNTAsMzEyKSByb3RhdGUoMzYpIj48cmVjdCB4PSItMjEiIHk9Ii01NyIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjIyLjYiIHJ4PSIxMSIgZmlsbD0iIzIyNTViOCIvPjxyZWN0IHg9Ii0yMCIgeT0iLTM0LjUiIHdpZHRoPSI0MyIgaGVpZ2h0PSIyMS42IiByeD0iMTAuNSIgZmlsbD0iIzIyNTViOCIvPjxwYXRoIGQ9Ik0gLTExLjUsMiBRIDAsMTEgMTEuNSwyIEwgMTQuNSwtNzAgSCAtMTQuNSBaIiBmaWxsPSIjMjI1NWI4Ii8+PC9nPjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PGVsbGlwc2UgY3g9Ii0yMCIgY3k9Ii0yNyIgcng9IjEzIiByeT0iMjMiIGZpbGw9IiNmMjhjMjgiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PGNsaXBQYXRoIGlkPSJzYzM2Ij48cmVjdCB4PSItMzIiIHk9Ii03MCIgd2lkdGg9IjY0IiBoZWlnaHQ9Ijg2Ii8+PC9jbGlwUGF0aD48ZyBjbGlwLXBhdGg9InVybCgjc2MzNikiPjxnPjxjaXJjbGUgY3g9IjI2IiBjeT0iLTE0NCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iLTkyIiByPSI5IiBmaWxsPSIjZDk3MDFhIi8+PC9nPjxnPjxtYXNrIGlkPSJzczM2ayI+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTE2NCIgcj0iOSIgZmlsbD0id2hpdGUiLz48Y2lyY2xlIGN4PSItMjEiIGN5PSItMTE0IiByPSI5IiBmaWxsPSJ3aGl0ZSIvPjxjaXJjbGUgY3g9IjEwIiBjeT0iLTE5MCIgcj0iOSIgZmlsbD0id2hpdGUiLz48L21hc2s+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTE2NCIgcj0iOSIgZmlsbD0iI2YyOGMyOCIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii0xMTQiIHI9IjkiIGZpbGw9IiNmMjhjMjgiLz48Y2lyY2xlIGN4PSIxMCIgY3k9Ii0xOTAiIHI9IjkiIGZpbGw9IiNmMjhjMjgiLz48ZyBtYXNrPSJ1cmwoI3NzMzZrKSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNC4yMywwLjM4KSI+PGNpcmNsZSBjeD0iLTI1IiBjeT0iLTE2NCIgcj0iOSIgZmlsbD0iI2Q5NzAxYSIvPjxjaXJjbGUgY3g9Ii0yMSIgY3k9Ii0xMTQiIHI9IjkiIGZpbGw9IiNkOTcwMWEiLz48Y2lyY2xlIGN4PSIxMCIgY3k9Ii0xOTAiIHI9IjkiIGZpbGw9IiNkOTcwMWEiLz48L2c+PC9nPjwvZz48Zz48bWFzayBpZD0ic3MzNnMiPjxwYXRoIGQ9Ik0gLTExLDAgTCAtMjUsLTE2MiBRIC0yOCwtMTkyIDAsLTE5MiBRIDI4LC0xOTIgMjUsLTE2MiBMIDExLDAgUSAwLDkgLTExLDAgWiIgZmlsbD0id2hpdGUiLz48L21hc2s+PHBhdGggZD0iTSAtMTEsMCBMIC0yNSwtMTYyIFEgLTI4LC0xOTIgMCwtMTkyIFEgMjgsLTE5MiAyNSwtMTYyIEwgMTEsMCBRIDAsOSAtMTEsMCBaIiBmaWxsPSIjZjI4YzI4Ii8+PGcgbWFzaz0idXJsKCNzczM2cykiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcuMDksMC40MSkiPjxwYXRoIGQ9Ik0gLTExLDAgTCAtMjUsLTE2MiBRIC0yOCwtMTkyIDAsLTE5MiBRIDI4LC0xOTIgMjUsLTE2MiBMIDExLDAgUSAwLDkgLTExLDAgWiIgZmlsbD0iI2Q5NzAxYSIvPjwvZz48L2c+PC9nPjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PG1hc2sgaWQ9ImZzMzYiPjxyZWN0IHg9Ii0yMSIgeT0iLTU3IiB3aWR0aD0iNDYiIGhlaWdodD0iMjIuNiIgcng9IjExIiBmaWxsPSJ3aGl0ZSIvPjxyZWN0IHg9Ii0yMCIgeT0iLTM0LjUiIHdpZHRoPSI0MyIgaGVpZ2h0PSIyMS42IiByeD0iMTAuNSIgZmlsbD0id2hpdGUiLz48L21hc2s+PHJlY3QgeD0iLTIxIiB5PSItNTciIHdpZHRoPSI0NiIgaGVpZ2h0PSIyMi42IiByeD0iMTEiIGZpbGw9IiNkOTcwMWEiLz48cmVjdCB4PSItMjAiIHk9Ii0zNC41IiB3aWR0aD0iNDMiIGhlaWdodD0iMjEuNiIgcng9IjEwLjUiIGZpbGw9IiNkOTcwMWEiLz48ZyBtYXNrPSJ1cmwoI2ZzMzYpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNC40NywtMC43MSkiPjxyZWN0IHg9Ii0yMSIgeT0iLTU3IiB3aWR0aD0iNDYiIGhlaWdodD0iMjIuNiIgcng9IjExIiBmaWxsPSIjZjI4YzI4Ii8+PHJlY3QgeD0iLTIwIiB5PSItMzQuNSIgd2lkdGg9IjQzIiBoZWlnaHQ9IjIxLjYiIHJ4PSIxMC41IiBmaWxsPSIjZjI4YzI4Ii8+PC9nPjwvZz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwLDMxMikgcm90YXRlKDM2KSI+PHBhdGggZD0iTSAxOSwtMzQuNSBIIC03IiBmaWxsPSJub25lIiBzdHJva2U9IiNkOTcwMWEiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PHBhdGggZD0iTSAtMjUsLTMwIEwgLTEwLC01MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDk3MDFhIiBzdHJva2Utd2lkdGg9IjE1LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMy41NCwxLjEzKSIvPjxwYXRoIGQ9Ik0gLTI1LC0zMCBMIC0xMCwtNTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2YyOGMyOCIgc3Ryb2tlLXdpZHRoPSIxNS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIC8+PC9nPjwvZz4NCjwvc3ZnPg0K" alt="PocketTitan logo" width="44" height="44"><span>Pocket<span style="color:#f28c28">Titan</span></span></h1><span class="model"><span id="model">…</span><small id="msize" hidden></small></span>
+  <a href="/" class="back" style="font-size:13px">&larr; Back to the dashboard</a>
+  <div class="state"><div class="prog" id="prog"><div></div></div><span class="pill" id="state" data-h="state" tabindex="0">…</span></div>
+</header>
+<div id="warn"></div>
+<main id="main" class="noeng">
+  <div class="card" id="empty"><b>No model running.</b> Start one (for example <code>python -m pockettitan chat</code>, a server or a benchmark) and this page attaches to it by itself.</div>
+
+  <div class="card kpi eng" id="c-speed"><h2>Speed<button class="q" data-h="speed" type="button">?</button><span class="tag" id="speed-tag"></span></h2><div><span class="v" id="k-speed">–</span><span class="u">tokens/s</span></div><div class="s" id="k-speed-s"></div></div>
+  <div class="card kpi eng" id="c-ready"><h2>Experts ready in memory<button class="q" data-h="g_mem" type="button">?</button><span class="tag" id="ready-tag"></span></h2><div><span class="v" id="k-ready">–</span><span class="u">%</span></div><div class="s" id="k-ready-s"></div></div>
+  <div class="card kpi eng" id="c-mem"><h2>Memory used<button class="q" data-h="mem" type="button">?</button></h2><div><span class="v" id="k-mem">–</span><span class="u">GB</span></div><div class="s" id="k-mem-s"></div>
+    <div class="bar small" id="membar" data-h="membar"></div></div>
+  <div class="card kpi eng" id="c-q"><h2>Quality cost<button class="q" data-h="quality" type="button">?</button></h2><div><span class="v" id="k-q">–</span></div><div class="s" id="k-q-s"></div></div>
+
+  <div class="card w12 eng" id="c-text" hidden><h2>Prompt and answer<button class="q" data-h="text" type="button">?</button><span class="tag" id="text-tag"></span></h2>
+    <div class="txt">
+      <div><div class="ct">Prompt <span class="cu" id="text-read"></span></div><pre id="t-prompt"></pre></div>
+      <div><div class="ct">Answer <span class="cu" id="text-ans"></span></div><pre id="t-answer"></pre></div>
+    </div>
+  </div>
+  <div class="card w6 eng" id="c-src"><h2>Experts: memory or disk?<button class="q" data-h="where" type="button">?</button><span class="tag" id="src-tag"></span></h2>
+    <div class="glance">
+      <div data-h="g_mem" tabindex="0"><div><span class="dot" style="background:var(--vram)"></span><span class="v" id="g-mem">–</span><span class="u">%</span></div><div class="s"><b>ready in memory</b><br><span id="g-mem-s"></span></div></div>
+      <div data-h="g_disk" tabindex="0"><div><span class="dot" style="background:var(--hot)"></span><span class="v" id="g-disk">–</span><span class="u">%</span></div><div class="s"><b>waited for the disk</b><br><span id="g-disk-s"></span></div></div>
+      <div data-h="g_skip" tabindex="0"><div><span class="dot" style="background:var(--skip)"></span><span class="v" id="g-skip">–</span><span class="u">%</span></div><div class="s"><b>skipped or replaced</b><br><span id="g-skip-s"></span></div></div>
+    </div>
+    <div class="note" id="g-reuse" data-h="reuse" tabindex="0"></div>
+    <div class="note" id="g-pre" data-h="readahead" tabindex="0" hidden></div>
+    <div class="ct sub">Each token, in detail <span class="cu">experts per token</span></div>
+    <div class="bar" id="srcbar"></div>
+    <div class="legend" id="srcleg"></div>
+    <div class="ct sub">Where all the experts are kept now <span class="cu" id="place-cu"></span></div>
+    <div class="bar" id="placebar"></div>
+    <div class="legend" id="placeleg"></div>
+  </div>
+  <div class="card w6 eng" id="c-time"><h2>Why this speed<button class="q" data-h="time" type="button">?</button><span class="tag" id="time-tag"></span></h2>
+    <div><span class="v" id="k-mbtok">–</span><span class="u">MB read from disk per token</span></div><div class="s" id="k-disk-s"></div>
+    <div class="ct sub">Where each token's time goes <span class="cu">ms per token · the longest part limits the speed</span></div>
+    <div class="bar" id="timebar"></div><div class="legend" id="timeleg"></div>
+  </div>
+
+  <div class="card w8 eng" id="c-trend"><h2>Last 5 minutes<button class="q" data-h="trend" type="button">?</button></h2>
+    <div class="charts">
+      <div><div class="ct">Speed <span class="cu">tokens/s · higher is better</span></div><canvas id="tr-tps"></canvas></div>
+      <div><div class="ct">Read from disk <span class="cu">MB per token · lower is better</span></div><canvas id="tr-mbt"></canvas></div>
+    </div>
+    <div class="note" id="trnote"></div>
+  </div>
+  <div class="side">
+    <details class="card eng" id="c-set"><summary>Settings<button class="q" data-h="settings" type="button">?</button></summary><dl id="settings"></dl></details>
+    <details class="card" id="c-mach"><summary>Machine<button class="q" data-h="machine" type="button">?</button><span class="tag" id="gpu-tag"></span></summary><dl id="machine"></dl></details>
+    <details class="card intro" id="guide"><summary>How to read this page</summary><div id="intro"></div></details>
+  </div>
+
+  <details class="card w12 eng" id="c-map"><summary>Expert map: what you use<button class="q" data-h="map" type="button">?</button><span class="tag" id="map-tag"></span></summary>
+    <div class="maptools"><span id="mapsum"></span><label><input type="checkbox" id="sort" checked> sort each layer by use</label></div>
+    <div class="mapwrap">
+      <div class="axis v"><span id="ax-top"></span><span id="ax-bot"></span></div>
+      <canvas id="map" height="10" tabindex="0" aria-label="expert map; arrow keys move the cursor"></canvas>
+      <span></span>
+      <div class="axis"><span id="ax-left"></span><span id="ax-right"></span></div>
+    </div>
+    <div class="legend">
+      <span data-h="tierA" tabindex="0" id="map-vram"><span class="dot" style="background:var(--vram)"></span>in VRAM</span>
+      <span data-h="tierB" tabindex="0"><span class="dot" style="background:var(--ram)"></span>in RAM</span>
+      <span data-h="tierH" tabindex="0"><span class="dot" style="background:var(--hot)"></span>on disk, used recently (costs speed)</span>
+      <span data-h="tierC" tabindex="0"><span class="dot" style="background:var(--disk)"></span>on disk, not used</span>
+      <span data-h="bright" tabindex="0">brighter = used more</span>
+    </div>
+    <div id="mapinfo"></div>
+  </details>
+
+  <div class="card w12 eng" id="c-hist" hidden><h2>Last answers<button class="q" data-h="answers" type="button">?</button></h2>
+    <div class="tw"><table><thead><tr><th data-h="h_when" tabindex="0">finished</th><th data-h="h_prompt" tabindex="0">prompt tokens</th><th data-h="h_reused" tabindex="0">reused</th><th data-h="h_tokens" tabindex="0">written</th><th data-h="h_think" tabindex="0">of which thinking</th><th data-h="first" tabindex="0">wait before the answer</th><th data-h="h_speed" tabindex="0">tokens/s</th><th data-h="h_total" tabindex="0">total time</th><th data-h="h_end" tabindex="0">end</th></tr></thead><tbody id="hist"></tbody></table></div>
+  </div>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+"use strict";
+// Explanations behind every "?" and every underlined label.
+const HELP = {
+  state: "What the model is doing now: idle, reading the prompt (with progress and time left), **thinking** (reasoning models write their reasoning first; it is not part of the answer) or **writing the answer**.",
+  text: "What the model is **reading** (the prompt, with the chat template around it) and **writing** right now. Thinking, if any, is dimmed. The text stays on this computer: it is kept in the engine's local live file only while it runs (set POCKETTITAN_LIVE_TEXT=0 to turn this off).",
+  speed: "**Tokens written per second** over the last 15 seconds (a token is about ¾ of an English word, less in Italian). When the model is not writing, the speed of the last answer is shown, dimmed. Below: how long you waited before the last answer started.",
+  first: "**Seconds from sending a prompt to the first token** of the answer. The model must read the whole prompt first; parts of the conversation it already read are reused, not read again.",
+  mem: "**RAM of this process + the GPU memory it has reserved**, in GB, against the **budget** you chose (--budget-gb): amber near the budget, red above. The rest of the computer is not counted. On a Mac RAM and GPU share one memory and are counted once. The thin bar shows what fills it (hover over it).",
+  membar: "What fills the memory, left to right:\n• **grey: fixed part**, the pieces of the model used for every token (attention, routers)\n• **green: experts in VRAM** and **blue: experts in RAM**, the cache of experts kept at hand\n• **dark grey: GPU working memory** and **other** (Python, libraries, buffers).\nThe **red line** is your budget.",
+  quality: "How much the speed-ups change the answers, **measured** against the exact model (change in perplexity: lower is better; the project limit is **+3 %**). To go faster the engine skips experts of little weight that are not in memory; many are replaced by a similar expert already in memory. **exact** = nothing is skipped. **not measured** = this setting has no measurement for this model yet.",
+  g_mem: "Share of the experts the model asked for that were **ready in memory** when needed: already in VRAM or RAM, or read from the disk ahead of time while earlier layers were computing. None of these made the model wait. **Higher = faster.**",
+  g_disk: "Share of the experts that were **not in memory**: the model **stopped and waited** for the SSD to read them. The slow path. **Lower = faster.**",
+  g_skip: "Share of the experts of little weight that were **not read at all**: skipped, or replaced by a similar expert already in memory. Gains speed, costs a little quality (see Quality cost). 0 % = exact model.",
+  reuse: "What the memory is worth: how many experts were found already in VRAM or RAM for each one that had to come from the disk (waited for or read ahead).",
+  readahead: "**Reads ahead** (Mac engine): while a layer computes, the experts the next layer will probably need are read from the disk. **Used**: the layer asked for them; **wasted**: evicted before any layer asked for them (they cost disk time and bring nothing); **cancelled**: dropped before the read started, once the real choice was known. Fewer wasted = fewer MB per token.",
+  source: "Where the experts come from: the MLX 4-bit file or the DASLab GGUF blocks (read and computed as they are).",
+  lookAhead: "How many layers ahead the engine guesses which experts will be needed, and whether the guess uses the hyper-connection streams (Qwen4: more precise).",
+  prefetchTau: "Only guesses with at least this router weight are read ahead (off = all of them).",
+  exactSlots: "Each cached expert takes exactly its own size (GGUF experts differ by layer) instead of the size of the largest.",
+  cacheBudget: "Memory set aside for the cache of experts.",
+  placeA: "Experts kept in VRAM now.", placeB: "Experts kept in RAM now.", placeM: "Experts kept in memory now (on a Mac, RAM and GPU share one memory).",
+  t_host: "Time in Python between the GPU waits: routing decisions, cache bookkeeping, starting reads, preparing read buffers.", placeC: "Experts only on disk now: read when needed.",
+  where: "For each token the model consults a **fixed number of experts** (480 for the 80B: 10 in each of 48 layers). The three numbers say where they came from **over the last 15 seconds**. The bars show the same in detail, and where all the model's experts are kept right now.",
+  hitM: "Expert already in memory: nearly free (the GPU reads it where it is).",
+  hitA: "Expert already in VRAM: nearly free.",
+  hitB: "Expert already in RAM (computed by the CPU when CPU experts are on, otherwise copied to the GPU): fast.",
+  pre: "Expert read from disk ahead of time, while earlier layers were computing: ready when needed.",
+  missC: "Expert not in memory, read from the SSD while the model waited: the slow path.",
+  skipped: "Expert of little weight for this token and not in memory: skipped instead of read. Gains speed, costs some quality.",
+  substituted: "Skipped expert replaced by a similar one already in memory: recovers part of the quality.",
+  fixed: "Parts of the model used for every token (not experts): always loaded.",
+  evram: "Experts kept in VRAM: the most used, the fastest to reach.",
+  gwork: "GPU memory used for computing (buffers, graphs), not for storing the model.",
+  eram: "Experts kept in RAM: the second cache level.",
+  other: "Process memory that is not the model: Python, libraries, conversation context, read buffers.",
+  budget: "The memory budget you chose for the model (--budget-gb).",
+  time: "**Top:** MB the engine reads from the SSD per token, everything included (experts it waited for and experts read ahead). **This is the main cost**: fewer MB = faster. **Bar:** how each token's time is spent, in milliseconds. **The longest part is what limits speed.**",
+  t_disk: "Time spent waiting for experts to arrive from the SSD.",
+  t_cpu: "Time the CPU spends computing the experts kept in RAM.",
+  t_gpu: "Time spent waiting for the GPU to finish computing its part of the layer.",
+  t_other: "Everything else: Python, routing decisions, cache bookkeeping, copying.",
+  trend: "The last 5 minutes, while the model writes. **Left:** speed. **Right:** MB read from the disk per token (what slows the model down). Time runs left to right, \"now\" is on the right. Gaps: the model was idle or reading a prompt.",
+  settings: "The settings the engine runs with now. Hover over each item.",
+  skipTau: "An expert that is not in memory and carries less than this share of the model's choice is **skipped** instead of read from disk. **Higher = faster but less accurate.** Off = exact model.",
+  prefillTau: "The same skip rule, used only while reading the prompt. The prompt's last token stays exact.",
+  subRanks: "A skipped expert is replaced by one already in memory, taken from the model's top choices down to this rank. Reduces the damage of skipping.",
+  cpuExp: "Experts in RAM are computed by the CPU instead of being copied to the GPU: no transfer.",
+  expertMb: "Size of one expert (4-bit weights).",
+  ctx: "The longest conversation (prompt + answer, in tokens) this server accepts.",
+  map: "**Rows** are the model's layers (every token goes through all of them, top to bottom); **columns** are the experts of each layer. **Colour** = where the expert is now; **brightness** = how much you used it in the **last 5 minutes**. Hover (or use the arrow keys) for details. Updated every 10 seconds while open.",
+  tierA: "Experts in VRAM: the fastest memory.",
+  tierB: "Experts in RAM: a bit slower, much faster than the disk.",
+  tierH: "Experts you used in the last 5 minutes that are only on disk: each use costs a disk read or a skip. **Fewer of these = faster.**",
+  tierC: "Experts on disk that you have not used in the last 5 minutes: they cost nothing.",
+  bright: "The brighter a point, the more times the model chose that expert in the **last 5 minutes** of writing. Older use does not count, so the map follows how you use the model now.",
+  answers: "The server's last 20 answers. Hover over the column headers.",
+  h_when: "Time the answer finished.",
+  h_prompt: "Prompt length in tokens, counting the whole conversation.",
+  h_reused: "Conversation tokens read in an earlier request and reused without reading them again: the answer starts sooner.",
+  h_tokens: "Tokens written in the answer.",
+  h_think: "Tokens the model spent **thinking** before the answer, and how long that took. **(cut)** means a thinking budget (--think-budget or --think-time) closed the thinking and the model answered.",
+  h_speed: "Tokens written per second in this answer.",
+  h_total: "Total time of the answer, from the moment the request reached the model to the last token (reading the prompt + writing).",
+  h_end: "Why it stopped: done, length limit, cancelled, or error.",
+  machine: "The computer: GPU load (a **low value is normal**: the engine mostly waits for the disk), temperature, card memory (other programs too), free RAM, operating system, and how long the model has been running.",
+};
+const help = k => HELP[k] ?? "";
+const NAMES = { hitM: "in memory", placeM: "in memory", t_host: "Python and buffers", placeA: "in VRAM", placeB: "in RAM", placeC: "only on disk", hitA: "VRAM", hitB: "RAM", pre: "read ahead", missC: "waited for disk", skipped: "skipped", substituted: "replaced",
+  fixed: "fixed part", evram: "experts in VRAM", gwork: "GPU working memory", eram: "experts in RAM", other: "other",
+  t_disk: "waiting for the disk", t_cpu: "CPU experts", t_gpu: "GPU computing", t_other: "other",
+  idle: "idle", prefill: "reading the prompt", decode: "writing the answer", thinking: "thinking", offline: "server unreachable", length: "length limit", stop: "done", cancelled: "cancelled", error: "error" };
+const nm = k => NAMES[k] ?? k;
+
+// ------------------------------------------------------------------------------------------ tooltip ----
+const tip = document.getElementById("tip");
+let tipFor = null;
+function showTip(el) {
+  const s = help(el.dataset.h); if (!s) return;
+  tipFor = el; tip.innerHTML = esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); tip.style.display = "block";
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  let y = r.bottom + 8;
+  if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.style.display = "none"; tipFor = null; }
+document.addEventListener("mouseover", e => { const el = e.target.closest("[data-h]"); el ? (el !== tipFor && showTip(el)) : hideTip(); });
+document.addEventListener("focusin", e => { const el = e.target.closest("[data-h]"); el ? showTip(el) : hideTip(); });
+document.addEventListener("click", e => { const el = e.target.closest("[data-h]"); if (!el) return hideTip(); if (el.classList.contains("q")) e.preventDefault(); el === tipFor && e.pointerType !== "mouse" ? hideTip() : showTip(el); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
+addEventListener("scroll", hideTip, { passive: true });
+
+// ------------------------------------------------------------------------------------------ helpers ----
+const $ = id => document.getElementById(id);
+const CSS = {};  // palette, read once
+const css = n => CSS[n] ?? (CSS[n] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+const f = (x, d = 1) => x == null || !isFinite(x) ? "–" : x.toFixed(d);
+const n0 = x => x == null || !isFinite(x) ? "–" : Math.round(x).toLocaleString("en");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const dur = s => s < 10 ? `${f(s, 1)} s` : s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 172800 ? `${f(s / 3600, 1)} h` : `${f(s / 86400, 1)} days`;
+const setText = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+// innerHTML only when it changes: keeps keyboard focus, text selection and the open tooltip
+const setHTML = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; if (tipFor && !document.contains(tipFor)) hideTip(); } };
+const GB = gib => gib == null ? null : gib * 1.073741824;  // the engine reports GiB; the page shows GB everywhere
+
+// Measured quality cost of the skip rule (with substitutes and prompt skipping), per model: perplexity change against
+// the exact model. Real engine at 8 GB where measured, otherwise the E61 simulator. Unlisted = not measured.
+const QUALITY = {
+  "Qwen4-35B": { 0.05: [-0.7, null, "simulator"], 0.08: [1.5, null, "real engine"], 0.10: [1.95, 0.85, "real engine"], 0.12: [4.3, null, "real engine"], 0.15: [7.0, 1.2, "simulator"] },
+  "Qwen3.8-Flash-Next": { 0.05: [-0.5, 3.4, "real engine"], 0.10: [12.7, 6.3, "real engine"] },
+  "Qwen3-Next-80B": { 0.05: [1.7, null, "real engine, 8 GB total (E67)"], 0.06: [2.0, null, "real engine, 8 GB total (E67)"], 0.07: [2.6, 3.5, "real engine, 8 GB total (E67)"], 0.10: [7.1, 3.6, "real engine, 8 GB total (E67)"] },
+  "Qwen3-30B": { 0.06: [1.8, null, "real engine, MacBook Air 8 GB, one run (E68)"], 0.07: [2.6, null, "real engine, MacBook Air 8 GB, one run (E68)"] },
+};
+const LIMIT = 3;
+
+let samples = [], last = null, started = null, lastOk = Date.now(), lastRate = null;
+const WINDOW_S = 15, TREND_S = 300, MAP_EVERY_MS = 10000;
+
+// A stacked bar, updated in place (no rebuild while the segments stay the same).
+function seg(bar, parts, total, budget) {
+  parts = parts.filter(p => p[0] > 0);
+  const key = parts.map(p => p[2]).join() + (budget ? "|b" : "");
+  if (bar._k !== key) {
+    bar._k = key; bar.innerHTML = "";
+    for (const [, color, k, , hatch] of parts) {
+      const d = document.createElement("div"); d.style.background = color; d.dataset.h = k;
+      const rgb = /^#([0-9a-f]{6})$/i.test(color) ? [0, 2, 4].map(i => parseInt(color.slice(1 + i, 3 + i), 16)) : [128, 128, 128];
+      d.style.color = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 150 ? "#0c0e12" : "#fff";  // readable label on any colour
+      if (hatch) d.className = "hatch";
+      bar.appendChild(d);
+    }
+    if (budget) { const b = document.createElement("div"); b.className = "budget"; b.dataset.h = "budget"; bar.appendChild(b); }
+  }
+  if (bar.children.length < parts.length) { bar._k = null; return seg(bar, parts, total, budget); }  // emptied elsewhere
+  parts.forEach(([v, , , label], i) => {
+    const d = bar.children[i], w = 100 * v / total;
+    d.style.width = w + "%"; const t = label && w > 12 ? label : "";
+    if (d.textContent !== t) d.textContent = t;
+  });
+  if (budget) bar.lastChild.style.left = Math.min(99.6, 100 * budget / total) + "%";
+}
+const leg = (el, items) => setHTML(el, items.filter(x => x).map(([c, k, v]) => `<span data-h="${k}" tabindex="0"><span class="dot" style="background:${c}"></span>${nm(k)} <b>${v}</b></span>`).join(""));
+const dl = (el, rows) => setHTML(el, rows.filter(r => r).map(([k, v, h]) => `<dt${h ? ` data-h="${h}" tabindex="0"` : ""}>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(""));
+
+// Rates over the last WINDOW_S seconds, on the engine's own clock (a snapshot can be older than the page's poll).
+function rates(cur) {
+  if (samples.length < 2) return null;
+  let old = samples.find(x => cur.now - x.now <= WINDOW_S && x !== cur);
+  if (!old) old = samples[samples.length - 2];  // a gap (hidden tab, slow engine): the newest earlier sample
+  if (!old || !old.engine || !cur.engine || old === cur) return null;
+  const dt = cur.now - old.now;
+  if (dt <= 0) return null;
+  const a = old.engine.counters, b = cur.engine.counters, d = {};
+  for (const k in b) d[k] = b[k] - (a[k] ?? 0);
+  d.written = (cur.written ?? 0) - (old.written ?? 0);
+  const writing = samples.filter(x => x.now >= old.now).every(x => x.ph === "decode" || x.ph === "thinking");
+  return { d, dt, writing };
+}
+
+const sec = (title, items) => `<section><h3>${title}</h3><ul>${items.map(([k, v]) => `<li><b>${k}</b>: ${v}</li>`).join("")}</ul></section>`;
+const go = (id, txt) => `<a href="#${id}" data-go="${id}">${txt}</a>`;
+let introKey = "";
+function intro(s) {
+  const c = s.engine && s.engine.config, has = !!(c && c.layers);
+  const key = has ? [c.layers, c.experts, c.top_k, c.slots_vram, c.slots_ram, !!c.unified].join() : "none";
+  if (key === introKey) return;
+  introKey = key;
+  const tot = has ? c.layers * c.experts : 0, per = has && c.top_k ? c.layers * c.top_k : null, gb = has ? tot * c.expert_mb / 1000 : 0;
+  const lead = has
+    ? `<p>Think of the model as a <b>library of ${n0(tot)} experts</b> (${n0(gb)} GB), too big for this computer's memory. For each token it consults only <b>${per ? n0(per) : "a few"}</b> of them (${c.top_k ?? "a few"} in each of its ${c.layers} layers). `
+      + `The engine keeps the ones you use most <b>at hand</b>: ` + (c.unified ? `about ${n0(c.slots_ram)} in memory (the desk).` : `${n0(c.slots_vram)} in VRAM (the desk) and ${n0(c.slots_ram)} in RAM (the shelf nearby).`) + ` The other ${n0(c.slots_disk)} stay on the SSD (the warehouse) and are fetched when needed: <b>that is the slow step</b>.</p>`
+    : `<p>The model is too big for memory: its parts (<b>experts</b>) live on disk and the engine keeps the most needed ones close.</p>`;
+  setHTML($("intro"), `<section class="lead">${lead}<p>Every <b>?</b> explains its box; every <span style="text-decoration:underline dotted">dotted label</span> explains itself.</p></section>`
+    + sec("Top row: is it working well?", [
+        [go("c-speed", "Speed"), "tokens written per second (a token is about ¾ of an English word)."],
+        [go("c-ready", "Experts ready in memory"), "how often the model found what it needed without waiting for the disk."],
+        [go("c-mem", "Memory used"), "against your budget; <b>amber</b> when close, <b>red</b> above."],
+        [go("c-q", "Quality cost"), "how much the speed-ups cost in accuracy, <b>measured</b> against the exact model."]])
+    + sec("Why is the speed what it is?", [
+        [go("c-src", "Experts: memory or disk?"), "where each expert came from, and where all of them are kept."],
+        [go("c-time", "Why this speed"), "MB read from the disk per token and where each token's time goes."],
+        [go("c-map", "Expert map"), `one row per layer, one column per expert: ${has && c.unified ? "<b>blue</b> in memory" : "<b>green</b> VRAM, <b>blue</b> RAM"}, <b>red</b> used but on disk (it slows you down), grey unused.`]]));
+}
+document.addEventListener("click", ev => {
+  const a = ev.target.closest("a[data-go]"); if (!a) return;
+  ev.preventDefault();
+  const el = $(a.dataset.go); if (el.tagName === "DETAILS") el.open = true;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400);
+});
+
+function warnings(s, used, budget) {
+  const w = [], g = s.gpu;
+  if (budget && used > budget) w.push(["bad", `Memory use ${f(used, 2)} GB is above the budget of ${f(budget, 1)} GB.`]);
+  // macOS: "available" leaves out what it can compress or purge at once, so it reads low on a healthy Mac (1.1 GB shown
+  // with no swap growth): no warning there
+  if (!g.unified && s.system.avail_gb != null && s.system.avail_gb < 1.5) w.push(["", `This computer has only ${f(GB(s.system.avail_gb), 1)} GB of RAM free: other programs may slow the model down.`]);
+  if (g.used_gb != null && g.ours_gb != null && !g.unified && g.used_gb - g.ours_gb > 1.0) w.push(["", `Other programs use ${f(GB(g.used_gb - g.ours_gb), 1)} GB of the video card.`]);
+  if (g.temp_c != null && g.temp_c >= 85) w.push(["bad", `GPU temperature ${f(g.temp_c, 0)} °C.`]);
+  if (s.queue > 0) w.push(["", `${s.queue} request(s) waiting: the model answers one at a time.`]);
+  const q = quality(s);
+  if (q && q.over) w.push(["", `The current skip setting costs ${q.txt} in quality (measured), above the ${LIMIT} % limit.`]);
+  const el = $("warn");
+  el.style.display = w.length ? "block" : "none";
+  setHTML(el, w.map(([c, t]) => `<div class="${c}">${esc(t)}</div>`).join(""));
+}
+
+function quality(s) {
+  const c = s.engine && s.engine.config;
+  if (!c || c.skip_tau == null) return null;
+  const fam = Object.keys(QUALITY).find(k => s.model.includes(k));
+  const m = fam && Object.entries(QUALITY[fam]).find(([t]) => Math.abs(+t - c.skip_tau) < 1e-6);
+  if (!m) return { unknown: true };
+  const [pct, ci, src] = m[1];
+  return { pct, ci, src, over: pct > LIMIT, txt: `${pct > 0 ? "+" : ""}${f(pct, 1)} %${ci ? " ± " + f(ci, 1) : ""}` };
+}
+
+// Every poll: keep the sample (for rates and the 5-minute charts); draw only when the page is visible.
+let runKey = null, pageCode = null;
+function newRun(s) {  // a different process (or a restart of the same one): forget everything about the previous run
+  const key = `${s.watching ? s.watching.pid : "-"}:${s.started}`;
+  if (key === runKey) return false;
+  runKey = key; samples = []; started = s.started; lastRate = null;
+  lastMapData = null; lastMapAt = 0; mapKey = ""; introKey = ""; mapView = null; cursor = null;
+  return true;
+}
+function record(s) {
+  newRun(s);
+  const e = s.engine, ph = s.live.phase;
+  const cur = { now: e && e.at ? e.at : s.now, engine: e, ph, written: (s.live.written ?? 0) + (s.live.thought ?? 0) };
+  if (!samples.length || samples[samples.length - 1].now !== cur.now) samples.push(cur);
+  while (samples.length && cur.now - samples[0].now > TREND_S) samples.shift();
+  const r = rates(cur), hasEng = !!(e && e.config && e.config.layers);
+  if (r && r.writing && (r.d.tokens > 0 || r.d.written > 0)) lastRate = r;
+  cur.tps = r && r.writing ? (hasEng ? r.d.tokens - (r.d.prompt_tokens || 0) : r.d.written) / r.dt : null;
+  cur.mbt = r && r.writing && hasEng && r.d.tokens > 0 ? r.d.ssd_bytes / 1e6 / r.d.tokens : null;
+  return { cur, r };
+}
+
+function zeroed() {  // no model running: every box stays, its values read 0
+  const z = { "k-speed": "0", "k-ready": "0", "k-mem": "0", "g-mem": "0", "g-disk": "0", "g-skip": "0", "k-mbtok": "0" };
+  for (const [id, v] of Object.entries(z)) setText(id, v);
+  setText("k-speed-s", "no model running");
+  for (const id of ["g-pre", "g-reuse"]) { const n = $(id); if (n) n.hidden = true; }
+  // emptied bars also forget their layout key: seg() rebuilds them when the next run starts (with the old key kept,
+  // it found no children and stopped every later draw)
+  for (const id of ["membar", "srcbar", "placebar", "timebar"]) { const b = $(id); if (b && b.innerHTML) { b.innerHTML = ""; b._k = null; } }
+  for (const id of ["srcleg", "placeleg", "timeleg"]) { const l = $(id); if (l && l.innerHTML) l.innerHTML = ""; }
+}
+
+function drawText(t, running) {
+  $("c-text").hidden = !running;
+  if (!running) return;
+  if (!t) {  // a quality benchmark (no tokenizer loaded, to save memory) or an engine on older code
+    for (const id of ["t-prompt", "t-answer"]) { $(id).dataset.v = ""; $(id).textContent = ""; }
+    setText("text-read", ""); setText("text-tag", "");
+    setText("text-ans", "this run does not send its text (a quality benchmark, or older code)");
+    return;
+  }
+  const stick = el => el.scrollHeight - el.scrollTop - el.clientHeight < 30;  // follow the end unless the user scrolled up
+  const put = (el, html) => { const st = stick(el); if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; if (st) el.scrollTop = el.scrollHeight; } };
+  put($("t-prompt"), esc(t.prompt || ""));
+  put($("t-answer"), (t.thinking ? `<span class="think">${esc(t.thinking)}</span>
+
+` : "") + esc(t.answer || ""));
+  setText("text-read", t.prompt_tokens ? `${n0(t.read || 0)} of ${n0(t.prompt_tokens)} tokens read` : "");
+  setText("text-ans", t.done ? "finished" : (t.answer || t.thinking ? "writing…" : "waiting for the first token"));
+  setText("text-tag", t.done ? "last answer" : "live");
+}
+
+function draw(s, cur, r) {
+  drawText(s.text, !!(s.engine || s.text));
+  last = s;
+  const e = s.engine, c = e && e.config, hasEng = !!(c && c.layers), ph = s.live.phase;
+  $("main").classList.toggle("noeng", !hasEng && !s.watching && !s.history.length);
+  setText("model", s.model.replace(/-(Instruct|4bit|8bit|A\d+B)/g, "").replace(/-(\d+B)$/, " $1"));
+  $("model").title = s.model + (hasEng ? ` · ${n0(c.layers * c.experts * c.expert_mb / 1000 + GB(c.resident_gb))} GB model · ${c.layers} layers × ${c.experts} experts` : "")
+    + (s.watching ? `\nfollowing process ${s.watching.pid}: ${s.watching.cmd}` : "");
+  const st = $("state"), prog = $("prog");
+  st.className = "pill " + ph;
+  if (ph === "prefill" && s.live.prompt_tokens) {
+    const done = s.live.prefilled, tot = s.live.prompt_tokens, el = s.now - (s.live.started ?? s.live.since);
+    const eta = done > 0 ? el / done * (tot - done) : null;
+    setText("state", `reading the prompt ${n0(done)} / ${n0(tot)}` + (eta != null ? ` · ~${dur(eta)} left` : ""));
+    prog.style.display = "block"; prog.firstChild.style.width = (100 * done / tot) + "%";
+  } else {
+    setText("state", ph === "decode" ? `writing the answer · ${n0(s.live.written)} tokens so far`
+      : ph === "thinking" ? `thinking · ${n0(s.live.thought)} tokens so far` : nm(ph));
+    prog.style.display = "none";
+  }
+  intro(s);
+
+  if (hasEng) {  // where all the experts are kept now
+    const uniE = !!c.unified;  // Mac: one memory, no VRAM tier; the cache's own count and size
+    const tot = c.layers * c.experts, A = uniE ? 0 : (e.tiers ? e.tiers.A : c.slots_vram);
+    const B = uniE ? (c.experts_cached ?? c.slots_ram) : (e.tiers ? e.tiers.B : c.slots_ram), C = Math.max(0, tot - A - B);
+    const gb = n => `${f(n * c.expert_mb / 1000, n * c.expert_mb < 10000 ? 2 : 1)} GB`;
+    const gbB = uniE && c.experts_ram_gb != null ? `${f(c.experts_ram_gb * 1.073741824, 2)} GB` : gb(B);
+    seg($("placebar"), [[A, css("--vram"), "placeA", `${f(100 * A / tot, 1)} %`], [B, css("--ram"), uniE ? "placeM" : "placeB", `${f(100 * B / tot, 0)} %`],
+                        [C, css("--disk"), "placeC", `${f(100 * C / tot, 0)} %`]], tot);
+    leg($("placeleg"), [uniE ? null : [css("--vram"), "placeA", `${n0(A)} · ${gb(A)}`], [css("--ram"), uniE ? "placeM" : "placeB", `${n0(B)} · ${gbB}`],
+                        [css("--disk"), "placeC", `${n0(C)} · ${gb(C)}`]].filter(Boolean));
+    $("map-vram").hidden = uniE;
+    setText("place-cu", `${n0(tot)} experts, ${f(tot * c.expert_mb / 1000, 1)} GB`);
+  }
+
+  // rate cards: live while writing, otherwise the end of the last answer, dimmed
+  const R = r && r.writing ? r : lastRate, live = !!(r && r.writing);
+  for (const id of ["c-speed", "c-ready", "c-time", "c-src"]) $(id).classList.toggle("stale", !live && !!R);
+  const h = s.history[s.history.length - 1];
+  const tagTxt = live || !R ? "" : "end of last answer";
+  for (const id of ["speed-tag", "ready-tag", "time-tag", "src-tag"]) setText(id, tagTxt);
+  const wait = h ? `answer started after ${f(h.ttft_s, 1)} s` + (h.reused ? ` (${f(100 * h.reused / h.prompt_tokens, 0)} % of the prompt reused)` : "") : "";
+  if (!live && h && h.tok_s != null) { setText("k-speed", f(h.tok_s, 2)); setText("k-speed-s", `last answer · ${wait}`); }
+  else if (R) {
+    const tps = (hasEng ? R.d.tokens - (R.d.prompt_tokens || 0) : R.d.written) / R.dt;  // written tokens only
+    setText("k-speed", f(tps, 2));
+    setText("k-speed-s", live ? (wait || "writing now") : "end of the last writing");
+  } else {
+    setText("k-speed", "–");
+    const pr = r && r.d.prompt_tokens > 0 ? ` · ${f(r.d.prompt_tokens / r.dt, 1)} prompt tokens/s` : "";
+    setText("k-speed-s", ph === "prefill" ? "reading the prompt" + pr : "nothing written yet");
+  }
+  let skipTxt = "";
+  if (hasEng && R && R.d.tokens > 0) {
+    const t = R.d.tokens, D = R.d;
+    setText("k-mbtok", f(D.ssd_bytes / 1e6 / t, 0));
+    setText("k-disk-s", `${f(D.ssd_bytes / 1e6 / R.dt, 0)} MB/s from the SSD · ${f(D.ssd_bytes / (c.expert_mb * 1e6) / t, 1)} experts per token (waited for or read ahead)`);
+    const ms = 1000 * R.dt / t, io = 1000 * D.io_wait_s / t, cpu = 1000 * D.cpu_s / t, gw = 1000 * D.gpu_wait_s / t;
+    const host = Math.max(0, 1000 * D.host_s / t - io);
+    const parts = [[Math.min(io, ms), css("--hot"), "t_disk"], ...(c.unified ? [] : [[cpu, css("--ram"), "t_cpu"]]), [gw, css("--vram"), "t_gpu"]];
+    const known = parts.reduce((a, p) => a + p[0], 0);
+    parts.push([Math.max(host, ms - known), css("--other"), c.unified ? "t_host" : "t_other"]);
+    const tot = parts.reduce((a, p) => a + p[0], 0);
+    seg($("timebar"), parts.map(p => [p[0], p[1], p[2], `${Math.round(100 * p[0] / tot)} %`]), tot);
+    leg($("timeleg"), parts.map(([v, col, k]) => [col, k, `${f(v, 0)} ms`]));
+    // experts: hitB counts every RAM-tier use; take out what the engine counts there but did not find in RAM
+    // (the Mac engine counts hits, reads ahead and waits apart: hitB is only the experts found in memory)
+    // (the Mac engine also leaves the skipped experts out of `uses`, and counts a substitute as a hit)
+    const sub = D.substituted ?? 0, pre = D.prefetch_used;
+    const uses = Math.max(1, c.hits_exclusive ? D.uses + D.skipped - sub : D.uses);
+    const ram = Math.max(0, c.hits_exclusive ? D.hitB - sub : D.hitB - D.missC - D.skipped - pre);
+    const sp = [...(c.unified ? [] : [[D.hitA, css("--vram"), "hitA"]]), [ram, css("--ram"), c.unified ? "hitM" : "hitB"], [pre, css("--pre"), "pre"], [D.missC, css("--hot"), "missC"],
+                [sub, css("--sub"), "substituted", true], [D.skipped - sub, css("--skip"), "skipped", true]];
+    seg($("srcbar"), sp.map(([v, col, k, hh]) => [v, col, k, `${Math.round(100 * v / uses)} %`, hh]), uses);
+    leg($("srcleg"), sp.map(([v, col, k]) => [col, k, f(v / t, 1)]));
+    const k = uses / t, mem = 100 * (D.hitA + ram + pre) / uses, dsk = 100 * D.missC / uses, skp = 100 * D.skipped / uses;
+    setText("g-mem", f(mem, 0)); setText("g-disk", f(dsk, dsk < 10 ? 1 : 0)); setText("g-skip", f(skp, 0));
+    setText("k-ready", f(mem, 0));
+    setText("g-mem-s", `${f(k * mem / 100, 0)} of ${f(k, 0)} per token` + (pre > 0 ? `, ${f(pre / t, 1)} read ahead` : ""));
+    setText("g-disk-s", `${f(D.missC / t, 1)} per token`);
+    setText("g-skip-s", skp > 0 ? `${f(D.skipped / t, 0)} per token, ${f(sub / t, 0)} replaced` : "none: exact model");
+    const found = D.hitA + ram, read = D.missC + pre;
+    $("g-reuse").hidden = false;
+    const preEl = $("g-pre"), np = D.prefetch ?? 0;
+    preEl.hidden = !(c.unified && c.prefetch);
+    if (!preEl.hidden) setHTML(preEl, np > 0 ? `<b>Read ahead</b> per token: ${f(np / t, 0)} started · ${f(pre / t, 0)} used · `
+      + `<span style="color:var(--hot)">${f((D.prefetch_wasted ?? 0) / t, 0)} wasted</span> (${f((D.prefetch_wasted ?? 0) * c.expert_mb / t, 0)} MB) · ${f((D.prefetch_cancelled ?? 0) / t, 1)} cancelled`
+      + (D.slot_new + D.slot_reused > 0 ? ` · read buffers reused ${f(100 * D.slot_reused / (D.slot_new + D.slot_reused), 0)} %` : "")
+      : "<b>Read ahead:</b> nothing read ahead in this window.");
+    setHTML($("g-reuse"), read >= 0.5 ? `<b>Memory at work:</b> ${f(found / read, 0)} experts found already ${c.unified ? "in memory" : "in VRAM or RAM"} for each one read from the disk.`
+      : "<b>Memory at work:</b> no disk reads in the last 15 s: every expert was already in memory.");
+    setText("k-ready-s", D.missC >= 0.5 ? `1 expert in ${f(uses / D.missC, 0)} made the model wait for the disk` : "nothing waited for the disk");
+    skipTxt = `${f(skp, 0)} % of experts skipped, ${f(D.skipped ? 100 * sub / D.skipped : 0, 0)} % of those replaced`;
+  }
+  // quality: the measured cost of this setting; what is skipped, over the same window as the panel
+  if (hasEng) {
+    const kq = $("k-q");
+    if (c.skip_tau == null) { kq.textContent = "exact"; kq.className = "v word good"; setText("k-q-s", "nothing is skipped: full quality"); }
+    else {
+      const q = quality(s);
+      if (!q || q.unknown) { kq.textContent = "not measured"; kq.className = "v word amber"; setText("k-q-s", "no measurement for this model and setting" + (skipTxt ? " · " + skipTxt : "")); }
+      else {
+        setText("k-q", q.txt); kq.className = "v" + (q.over ? " amber" : q.pct <= 1 ? " good" : "");
+        setText("k-q-s", `${q.over ? `above the ${LIMIT} % limit` : q.pct <= 1 ? "no measurable loss" : `within the ${LIMIT} % limit`} (${q.src})` + (skipTxt ? " · " + skipTxt : ""));
+      }
+    }
+  }
+
+  // memory: process RAM + this process's GPU memory, in GB, against the budget. On a Mac, MLX's buffers are mostly
+  // not in the process's resident size (macOS reported 0.39 GB with 3.4 GB of MLX memory): the larger of the two counts.
+  const g = s.gpu, uni = !!g.unified, rss = GB(s.process.rss_gb), mlx = uni ? GB(g.ours_gb) : null;
+  const gpu = uni ? 0 : (GB(g.ours_gb) ?? 0), used = uni ? Math.max(rss ?? 0, mlx ?? 0) : (rss ?? 0) + gpu;
+  const budget = s.budget_gb || null;
+  const kmem = $("k-mem");
+  setText("k-mem", rss == null ? "–" : f(used, 2));
+  kmem.className = "v" + (budget && used > budget ? " red" : budget && used > 0.95 * budget ? " amber" : "");
+  setText("k-mem-s", (budget ? `of ${f(budget, 1)} GB budget · ` : "") + (uni ? `unified memory (Mac) · model ${f(mlx, 1)} · process ${f(rss, 1)}` : `RAM ${f(rss, 1)} + VRAM ${f(gpu, 1)}`));
+  if (hasEng) {
+    const fixed = Math.min(GB(c.resident_gb), uni ? used : gpu), ev = uni ? 0 : Math.min(GB(c.experts_vram_gb), Math.max(0, gpu - fixed));
+    const gw = uni ? 0 : Math.max(0, gpu - fixed - ev), er = Math.min(GB(c.experts_ram_gb), uni ? Math.max(0, used - fixed) : (rss ?? 0));
+    const parts = [[fixed, css("--fixed"), "fixed"], [ev, css("--vram"), "evram"], [gw, css("--gpuw"), "gwork"], [er, css("--ram"), "eram"],
+                   [Math.max(0, (uni ? used : (rss ?? 0)) - er - (uni ? fixed : 0)), css("--other"), "other"]];
+    seg($("membar"), parts, Math.max(used, budget || 0) * 1.04 || 1, budget);
+    $("membar").title = parts.map(([v, , k]) => `${nm(k)} ${f(v, 2)} GB`).join(" · ");
+  }
+
+  if (hasEng) {
+    const pc = x => x == null ? "off" : `${f(100 * x, 0)} %`;
+    dl($("settings"), [
+      ["skip threshold", pc(c.skip_tau), "skipTau"],
+      ["prompt skip threshold", pc(c.prefill_tau), "prefillTau"],
+      ["substitutes down to rank", c.sub_ranks ? String(c.sub_ranks) : "off", "subRanks"],
+      c.unified ? null : ["CPU computes RAM experts", c.cpu_experts ? "yes" : "no", "cpuExp"],
+      c.source ? ["experts from", c.source, "source"] : null,
+      c.unified ? ["read ahead", c.prefetch ? `${c.look ?? 1} layer${(c.look ?? 1) > 1 ? "s" : ""} ahead` + (c.hc_guess ? " · guess on the streams" : "") : "off", "lookAhead"] : null,
+      c.unified && c.prefetch ? ["read ahead only above", pc(c.prefetch_tau), "prefetchTau"] : null,
+      c.unified && c.exact_slots ? ["cache slots sized per expert", "yes", "exactSlots"] : null,
+      c.cache_budget_gb != null ? ["expert cache", f(c.cache_budget_gb, 2) + " GB", "cacheBudget"] : null,
+      ["size of one expert", f(c.expert_mb, 2) + " MB" + (c.source && c.source.startsWith("GGUF") ? " (mean)" : ""), "expertMb"],
+      c.max_ctx ? ["max conversation length", n0(c.max_ctx) + " tokens", "ctx"] : null,
+    ]);
+  }
+  setText("gpu-tag", g.load_pct != null ? `GPU ${f(g.load_pct, 0)} % busy` : "");
+  dl($("machine"), [
+    g.name ? ["GPU", g.name] : null,
+    g.load_pct != null ? ["GPU load", `${f(g.load_pct, 0)} % (low is normal)` + (g.temp_c != null ? ` · ${f(g.temp_c, 0)} °C` : "") + (g.power_w != null ? ` · ${f(g.power_w, 0)} W` : "")] : null,
+    g.total_gb != null ? ["video card memory (all programs)", `${f(GB(g.used_gb), 1)} / ${f(GB(g.total_gb), 1)} GB`] : null,
+    ["free RAM on this PC", `${f(GB(s.system.avail_gb), 1)} / ${f(GB(s.system.total_gb), 1)} GB`],
+    s.platform ? ["system", `${s.platform.os} · Python ${s.platform.python}`] : null,
+    s.watching ? null : ["requests waiting", String(s.queue)],
+    [s.watching ? "model running for" : "server up for", dur(s.now - s.started)],
+  ]);
+  $("c-hist").hidden = !s.history.length;
+  if (s.history.length) setHTML($("hist"), s.history.slice().reverse().map(h => `<tr><td>${new Date(h.at * 1000).toLocaleTimeString("en-GB")}</td><td>${n0(h.prompt_tokens)}</td><td>${h.prompt_tokens ? f(100 * h.reused / h.prompt_tokens, 0) + " %" : "–"}</td><td>${n0(h.tokens)}</td><td>${h.thinking ? n0(h.thinking) + (h.think_s != null ? " · " + dur(h.think_s) : "") + (h.think_cut ? " (cut)" : "") : "–"}</td><td>${f(h.ttft_s, 1)} s</td><td>${f(h.tok_s, 2)}</td><td>${h.total_s != null ? dur(h.total_s) : "–"}</td><td>${esc(nm(h.finish))}</td></tr>`).join(""));
+  warnings(s, used, budget);
+  document.title = `${(ph === "decode" || ph === "thinking") && cur.tps != null ? f(cur.tps, 1) + " tok/s · " : nm(ph) + " · "}PocketTitan`;
+  trend();
+}
+
+// ------------------------------------------------------------------------------------------- trend ----
+function niceMax(v) {  // 1, 2, 2.5, 5 x 10^n at or above v
+  if (!(v > 0)) return 1;
+  const p = 10 ** Math.floor(Math.log10(v)), m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+function chart(cv, key, color) {
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, Hh = cv.clientHeight;
+  if (!W || !Hh) return;
+  cv.width = W * dpr; cv.height = Hh * dpr;
+  const x = cv.getContext("2d"); x.scale(dpr, dpr); x.clearRect(0, 0, W, Hh);
+  const L0 = 34, B = 15, T = 5, pw = W - L0 - 6, ph = Hh - B - T;
+  const vals = samples.map(p => p[key]).filter(v => v != null);
+  const max = niceMax(Math.max(0, ...vals) * 1.1);
+  x.font = "11px system-ui, sans-serif"; x.fillStyle = css("--mute"); x.strokeStyle = css("--line"); x.lineWidth = 1;
+  x.textAlign = "right"; x.textBaseline = "middle";
+  for (let i = 0; i <= 2; i++) {
+    const v = max * i / 2, py = T + ph - ph * i / 2;
+    x.beginPath(); x.moveTo(L0, py); x.lineTo(L0 + pw, py); x.stroke();
+    x.fillText(max < 10 ? v.toFixed(1) : String(Math.round(v)), L0 - 5, py);
+  }
+  x.textBaseline = "alphabetic";
+  for (let m = 0; m <= 5; m++) {
+    const px = L0 + pw - pw * m / 5;
+    x.textAlign = m === 0 ? "right" : m === 5 ? "left" : "center";
+    x.fillText(m === 0 ? "now" : `−${m} min`, px, Hh - 2);
+  }
+  if (!vals.length) { x.textAlign = "center"; x.fillText("nothing written in the last 5 minutes", L0 + pw / 2, T + ph / 2); return; }
+  const tEnd = samples[samples.length - 1].now, X = t => L0 + pw - (tEnd - t) / TREND_S * pw, Y = v => T + ph - v / max * ph;
+  x.strokeStyle = color; x.lineWidth = 2; x.lineJoin = "round"; x.beginPath(); let on = false;
+  for (const p of samples) { if (p[key] == null) { on = false; continue; } on ? x.lineTo(X(p.now), Y(p[key])) : (x.moveTo(X(p.now), Y(p[key])), on = true); }
+  x.stroke();
+  const lv = [...samples].reverse().find(p => p[key] != null);
+  if (lv) { x.fillStyle = color; x.beginPath(); x.arc(X(lv.now), Y(lv[key]), 3, 0, 7); x.fill(); }
+}
+function trend() {
+  chart($("tr-tps"), "tps", css("--ink"));
+  chart($("tr-mbt"), "mbt", css("--hot"));
+  // averages from the counters themselves (sum of deltas while writing), not an average of ratios
+  let tok = 0, dt = 0, by = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i];
+    if (b.tps == null || !a.engine || !b.engine) continue;
+    tok += b.engine.counters.tokens - a.engine.counters.tokens; dt += b.now - a.now; by += b.engine.counters.ssd_bytes - a.engine.counters.ssd_bytes;
+  }
+  setText("trnote", tok > 0 && dt > 0 ? `Average while writing: ${f(tok / dt, 2)} tokens/s · ${f(by / 1e6 / tok, 0)} MB per token.` : "");
+}
+
+// --------------------------------------------------------------------------------------------- map ----
+// The map is fetched only while its card is open (every 10 s), painted once into a small bitmap (one pixel per expert)
+// and scaled up; the cursor is drawn on top of that bitmap, without recomputing it.
+let mapView = null, cursor = null, mapKey = "", lastMapAt = 0, lastMapData = null, winTxt = "recently";
+const bmp = document.createElement("canvas");
+function hexRGB(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function buildMap(m) {
+  const key = m.heat + m.tier + $("sort").checked;
+  if (key === mapKey && mapView) return false;
+  mapKey = key;
+  winTxt = m.window_s == null ? "recently" : m.window_s >= 290 ? "in the last 5 min" : `in the last ${dur(Math.max(1, m.window_s))}`;
+  const heat = Uint8Array.from(atob(m.heat), ch => ch.charCodeAt(0)), tier = Uint8Array.from(atob(m.tier), ch => ch.charCodeAt(0));
+  const L = m.layers, E = m.experts, sorted = $("sort").checked, order = [], rank = new Uint16Array(L * E);
+  for (let l = 0; l < L; l++) {
+    const idx = Array.from({ length: E }, (_, e) => e), o = l * E;
+    idx.sort((a, b) => (heat[o + b] - heat[o + a]) || (tier[o + b] - tier[o + a]));
+    idx.forEach((e, r) => rank[o + e] = r);
+    order.push(sorted ? idx : Array.from({ length: E }, (_, e) => e));
+  }
+  bmp.width = E; bmp.height = L;
+  const bx = bmp.getContext("2d"), img = bx.createImageData(E, L), px = img.data;
+  const bg = hexRGB(css("--bg")), col = [hexRGB(css("--hot")), hexRGB(css("--ram")), hexRGB(css("--vram"))], idle = hexRGB(css("--disk"));
+  let used = 0, hw = 0, hwMem = 0;
+  for (let l = 0; l < L; l++) for (let j = 0; j < E; j++) {
+    const i = l * E + order[l][j], h = heat[i], tr = tier[i];
+    if (h) { used++; hw += h; if (tr) hwMem += h; }
+    const [c, a] = !h && !tr ? [idle, 0.35] : [col[tr], h ? 0.35 + 0.65 * h / 255 : 0.3];
+    const p = 4 * (l * E + j);
+    px[p] = bg[0] + (c[0] - bg[0]) * a; px[p + 1] = bg[1] + (c[1] - bg[1]) * a; px[p + 2] = bg[2] + (c[2] - bg[2]) * a; px[p + 3] = 255;
+  }
+  bx.putImageData(img, 0, 0);
+  mapView = { m, heat, tier, order, rank };
+  const tot = L * E;
+  setHTML($("mapsum"), `<b>${f(hw ? 100 * hwMem / hw : 0, 0)} %</b> of your use ${winTxt} hit experts already in memory · you used ${n0(used)} of ${n0(tot)} experts (${f(100 * used / tot, 0)} %)`);
+  setText("ax-top", "layer 1"); setText("ax-bot", `layer ${L}`);
+  setText("ax-left", sorted ? "← most used" : "expert 0");
+  setText("ax-right", sorted ? "least used →" : `expert ${E - 1}`);
+  return true;
+}
+function paintMap() {
+  if (!mapView) return;
+  const { m } = mapView, cv = $("map"), W = cv.clientWidth, rowH = Math.max(2, Math.min(5, Math.floor(240 / m.layers)));
+  if (!W) return;
+  const H = m.layers * rowH, dpr = devicePixelRatio || 1;
+  cv.style.height = H + "px";
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext("2d");
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.imageSmoothingEnabled = false;
+  x.drawImage(bmp, 0, 0, W, H);
+  const cw = W / m.experts;
+  mapView.rowH = rowH; mapView.cw = cw;
+  if (cursor) { x.strokeStyle = "#fff"; x.lineWidth = 1.5; x.strokeRect(cursor.j * cw - 1, cursor.l * rowH - 1, Math.max(3, cw) + 2, rowH + 1); }
+  if (!cursor) setText("mapinfo", "Hover over the map (or click it and use the arrow keys) for one expert's details.");
+  else mapInfo();
+}
+function showMap(m) { lastMapData = m; buildMap(m); paintMap(); }
+function mapInfo() {
+  if (!mapView || !cursor) return;
+  const { m, heat, tier, order, rank } = mapView, e = order[cursor.l][cursor.j], i = cursor.l * m.experts + e;
+  const where = ["on disk only", "in RAM", "in VRAM"][tier[i]];
+  setText("mapinfo", `layer ${cursor.l + 1}, expert ${e}: ${where} · ` + (heat[i] ? `rank ${rank[i] + 1} of ${m.experts} in this layer by use ${winTxt}` : `not used ${winTxt}`));
+}
+$("map").addEventListener("mousemove", ev => {
+  if (!mapView || !mapView.rowH) return;
+  const { m, rowH, cw } = mapView, r = $("map").getBoundingClientRect();
+  const l = Math.floor((ev.clientY - r.top) / rowH), j = Math.floor((ev.clientX - r.left) / cw);
+  if (l < 0 || l >= m.layers || j < 0 || j >= m.experts) return;
+  if (!cursor || cursor.l !== l || cursor.j !== j) { cursor = { l, j }; paintMap(); }
+});
+$("map").addEventListener("mouseleave", () => { cursor = null; paintMap(); });
+$("map").addEventListener("keydown", ev => {
+  if (!mapView) return;
+  const { m } = mapView, d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key];
+  if (!d) return;
+  ev.preventDefault();
+  cursor = cursor || { l: 0, j: 0 };
+  cursor = { l: Math.min(m.layers - 1, Math.max(0, cursor.l + d[0])), j: Math.min(m.experts - 1, Math.max(0, cursor.j + d[1] * (ev.shiftKey ? 16 : 1))) };
+  paintMap();
+});
+$("sort").addEventListener("change", () => lastMapData && showMap(lastMapData));
+$("c-map").addEventListener("toggle", () => { if ($("c-map").open) { lastMapAt = 0; paintMap(); tick(); } });
+addEventListener("resize", () => { trend(); paintMap(); });
+
+// -------------------------------------------------------------------------------------------- poll ----
+// /stats (~1.4 KB) every second while visible, every 5 s in a background tab (samples only, nothing drawn);
+// the map (~66 KB) only while its card is open and visible, every 10 s, and only when the engine made a new one.
+let busy = false, timer = null;
+let gen = 0;
+async function tick() {
+  if (busy) return;
+  busy = true; clearTimeout(timer);
+  const myGen = gen;
+  const mapOpen = $("c-map").open && !document.hidden && !$("main").classList.contains("noeng");
+  const wantMap = mapOpen && performance.now() - lastMapAt > MAP_EVERY_MS;
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch("/stats" + (wantMap ? "?map=1" : ""), { cache: "no-store", signal: ctl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const s = await r.json();
+    clearTimeout(t);  // after the body: a stalled answer is aborted too
+    if (gen !== myGen) return;  // a newer polling chain took over (safety net)
+    if (s.code) {  // the monitor was replaced by newer code (an engine started from changed sources): load the new page
+      if (pageCode === null) pageCode = s.code;
+      else if (s.code !== pageCode) { location.reload(); return; }
+    }
+    const fresh = runKey !== `${s.watching ? s.watching.pid : "-"}:${s.started}`;
+    if (wantMap) lastMapAt = performance.now();
+    lastOk = Date.now(); $("main").classList.remove("offline");
+    try {  // a drawing error must never stop the updates or look like a lost server
+      const { cur, r: rr } = record(s);
+      if (!document.hidden) {
+        draw(s, cur, rr);
+        if ($("main").classList.contains("noeng")) zeroed();
+        if (s.map) showMap(s.map);
+        if (fresh && !wantMap && mapOpen) setTimeout(() => { busy = false; tick(); }, 50);  // new run: its map at once
+        else if (mapOpen && !lastMapData) setText("mapsum", s.engine ? "waiting for the first map (every 10 s)…" : "This engine does not report its experts.");
+      }
+    } catch (drawErr) { console.error("dashboard draw:", drawErr); }
+    if (s.stale) { const st = $("state"); st.className = "pill off"; st.textContent = "data not updating: " + s.stale; }
+  } catch (err) {
+    const st = $("state"); st.className = "pill off";
+    st.textContent = `server unreachable · last update ${dur((Date.now() - lastOk) / 1000)} ago`;
+    $("main").classList.add("offline"); $("prog").style.display = "none";
+  }
+  busy = false;
+  timer = setTimeout(tick, document.hidden ? 5000 : 1000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+let lastTick = Date.now();
+const _tick = tick;
+tick = async () => { lastTick = Date.now(); return _tick(); };
+setInterval(() => { if (Date.now() - lastTick > 15000) { gen++; busy = false; tick(); } }, 5000);  // safety net: polling never stops
+document.querySelectorAll(".q").forEach(e => e.setAttribute("aria-label", help(e.dataset.h)));
+tick();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use PocketTitan, please cite it as below."
+title: "PocketTitan: big AI models on an 8 GB Mac"
+abstract: "Inference engine that runs Mixture-of-Experts models larger than memory on 8 GB Apple Silicon Macs by streaming experts from the SSD, with output identical to the published weights."
+authors:
+  - family-names: Bonsegna
+    given-names: Ferdinando
+type: software
+license: MIT
+version: 0.1.0
+date-released: 2026-12-11
+repository-code: "https://github.com/ferdinandobons/pockettitan"
+url: "https://ferdinandobons.github.io/pockettitan/"
+keywords: [llm-inference, apple-silicon, mixture-of-experts, ssd-offloading, mlx, metal, qwen]
