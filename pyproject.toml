@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pockettitan"
-version = "0.1.0"
+version = "0.2.0"
 description = "Run Mixture-of-Experts language models larger than memory: VRAM, RAM and SSD tiers"
 readme = "README.md"
 license = "MIT"

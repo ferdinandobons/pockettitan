@@ -8,7 +8,7 @@ It runs Qwen4-35B-A3B on an 8 GB Mac by streaming experts from the SSD. The mode
 </p>
 
 <p align="center">
-<a href="#quick-start"><b>Quick start</b></a> · <a href="#no-shortcuts">No shortcuts</a> · <a href="#why-not-just-a-small-model">Why not a small model?</a> · <a href="#fast-or-exact-every-engine-chooses">Fast or exact</a> · <a href="#use-it-from-apps">Use it from apps</a> · <a href="#results-in-detail">Results</a> · <a href="#how-it-works">How it works</a> · <a href="#faq">FAQ</a>
+<a href="https://github.com/ferdinandobons/pockettitan/releases/tag/v0.2.0"><b>Latest pre-release · v0.2.0</b></a> · <a href="CHANGELOG.md">Changelog</a> · <a href="#quick-start"><b>Quick start</b></a> · <a href="#no-shortcuts">No shortcuts</a> · <a href="#why-not-just-a-small-model">Why not a small model?</a> · <a href="#fast-or-exact-every-engine-chooses">Fast or exact</a> · <a href="#use-it-from-apps">Use it from apps</a> · <a href="#results-in-detail">Results</a> · <a href="#how-it-works">How it works</a> · <a href="#faq">FAQ</a>
 </p>
 
 | Test machine | RAM during generation | Decode speed | MMLU (1,000 questions) |
