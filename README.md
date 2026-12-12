@@ -3,7 +3,7 @@
 <h3 align="center">Big AI models on an 8 GB Mac.<br>No skipped experts, no extra quantization, no shortcuts.</h3>
 
 <p align="center">
-Qwen4-35B is a 15.5 GB model. PocketTitan runs it on an 8 GB MacBook Air, offline, free and open source (MIT).<br>
+Qwen4-35B uses 36.81 GB on disk, including the 21.76 GB n-gram table. PocketTitan runs it locally on an 8 GB MacBook Air. Use <code>pockettitan --offline</code> to disable tools. The engine is open source (MIT).<br>
 Our goal: big models on the Macs people already own. Qwen4-35B is the first.
 </p>
 
@@ -11,25 +11,34 @@ Our goal: big models on the Macs people already own. Qwen4-35B is the first.
 <a href="#quick-start"><b>Quick start</b></a> · <a href="#no-shortcuts">No shortcuts</a> · <a href="#why-not-just-a-small-model">Why not a small model?</a> · <a href="#fast-or-exact-every-engine-chooses">Fast or exact</a> · <a href="#use-it-from-apps">Use it from apps</a> · <a href="#results-in-detail">Results</a> · <a href="#how-it-works">How it works</a> · <a href="#faq">FAQ</a>
 </p>
 
-| 15.5 GB | 8 GB | about 4 GB | 5.3 tokens/s | 79.4 % MMLU |
+| 36.81 GB | 8 GB | about 4 GB | 5.3 tokens/s | 79.4 % MMLU |
 |:---:|:---:|:---:|:---:|:---:|
-| the model file | the Mac (MacBook Air M2) | memory PocketTitan uses | writing speed, other apps closed | same file in llama.cpp: 80.0 % |
+| model data on disk including the table | the Mac (MacBook Air M2) | memory while writing | writing speed, other apps closed | same file in llama.cpp: 80.0 % |
 
-> **Status: experimental.** All numbers come from one MacBook Air M2 with 8 GB. Other 8 GB Apple Silicon Macs (M1, M3, M4)
+> **Status: experimental.** PocketTitan Mac measurements come from one MacBook Air M2 with 8 GB. The llama.cpp quality reference ran on a PC. Other 8 GB Apple Silicon Macs (M1, M3, M4)
 > should work, but we have not tested them.
 
 ---
 
+## What makes PocketTitan different
+
+PocketTitan combines three techniques to run the published Qwen4 weights on an 8 GB Mac.
+
+- **Read only the parts needed now.** The most frequently used experts stay in RAM. The engine starts likely SSD reads while the GPU works and gives confirmed requests priority. A wrong prediction costs time, never a skipped calculation.
+- **Compute directly on the published expert weights.** Metal kernels handle the mixed quantization formats without creating a second converted model.
+- **Keep the conversation ready.** A follow-up can reuse work from the previous turn. Short side requests can leave a longer conversation in memory when space permits.
+
+In [experimental long-document tests](docs/ENGINEERING.md#long-document-tests), the first token arrived about **33% sooner** on both code and Italian prose. In a separate eight-session test, optional automatic selection reduced the first wait from 390 to 269 seconds on code. The follow-up started about 0.15 seconds later on average and used slightly more memory. Writing speed is reported separately below.
+
 ## No shortcuts
 
-If you build inference engines, you know a 15.5 GB model does not fit in 8 GB. To make it fit, engines usually cut
-corners. We checked each one. PocketTitan uses none of them:
+The main file alone exceeds the Mac’s RAM. Here is what the exact GSQ path preserves when memory is tight.
 
 | Common shortcut | PocketTitan |
 |---|---|
 | Skip experts, or use fewer than the model asks for (lower top-k) | every routed expert is read and computed |
 | Swap a missing expert for a cached one, or guess its output | never: a missing expert is always read from the SSD |
-| Re-quantize the weights smaller (2-bit, 1-bit) | the published [IST-DASLab GSQ file](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF) is used exactly as released (3-bit IQ3_XXS) |
+| Re-quantize the weights smaller (2-bit, 1-bit) | the published [ISTA-DASLab GSQ file](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF) is used exactly as released (3-bit IQ3_XXS) |
 | Let results change when the cache is small | 1,000 of 1,000 MMLU answers and log-probabilities identical, to the last bit, at any cache size |
 
 **The proof:** the same file in llama.cpp, which reads it whole on a 32 GB machine, gives perplexity 7.22 and MMLU 80.0 %.
@@ -48,7 +57,7 @@ MMLU questions, same scoring, both in llama.cpp:
 | Model | Fits in 8 GB as is? | MMLU (1,000 questions) |
 |---|---|---|
 | Qwen3-8B (Q4_K_M, about 5 GB) | yes | 70.6 % |
-| **Qwen4-35B (GSQ IQ3_XXS, 15.5 GB), with PocketTitan** | **no, so PocketTitan streams it** | **79.4 %** (llama.cpp on the same file: 80.0 %) |
+| **Qwen4-35B (GSQ IQ3_XXS, 36.81 GB including the table), with PocketTitan** | **no, so PocketTitan streams it** | **79.4 %** (llama.cpp on the same file: 80.0 %) |
 
 About 9 points more, in exchange for speed. Use a small model when you need fast chat. Use PocketTitan when the answer
 matters more than the wait: jobs you start and come back to, coding agents working in the background, private documents
@@ -69,8 +78,9 @@ engine. Each one picks a trade-off.
 
 ¹ the authors' own numbers, not reproduced by us. ² measured by us on a PC with 8 GiB.
 
-Faster engines on 8 GB get their speed by running a lighter version of the model. That is a fair choice for many uses,
-but it costs correct answers. We measured how much, with our own engine. For each word, the model picks 8 experts and
+These figures span different machines, models and settings. A direct speed comparison requires the same hardware, weights and workload.
+
+We measured the effect of skipping experts inside PocketTitan. For each token, the model picks 8 experts and
 gives each one a weight. "Skipping" means: if an expert is not in memory and its weight is small, leave it out instead of
 reading it from the SSD. The bigger the cut-off, the more is skipped and the faster it goes.
 
@@ -82,22 +92,21 @@ reading it from the SSD. The bigger the cut-off, the more is skipped and the fas
 | experts with weight under 15 % | 30.9 % | 34 % |
 
 Measured on Qwen4-35B (MLX 4-bit version), with 15 % of the experts in memory. A little skipping costs almost nothing;
-more skipping, where the real speed-up is, makes quality fall fast. PocketTitan never skips: slower, and every answer is
-the one the published model would give.
+more skipping, where the real speed-up is, makes quality fall fast. PocketTitan uses every selected expert in exact mode. Numerical differences between engines can still change an answer.
 
 ## Is it for you?
 
 | Good fit | Not a good fit |
 |---|---|
 | You have an 8 GB Apple Silicon Mac and want a strong model that runs fully offline | You want fast chat: a small model that fits in memory answers much faster |
-| Your data must stay on your computer (contracts, client data, health data) | Your Mac has enough memory for the whole model: an in-memory engine (llama.cpp, mlx-lm, ds4) is faster |
+| You want local-only chat with `pockettitan --offline` | Your Mac has enough memory for the whole model: an in-memory engine (llama.cpp, mlx-lm, ds4) is faster |
 | You can wait: 5 tokens/s is about 18,000 tokens an hour, fine for jobs you leave running | You need long prompts read fast: the prompt is read slowly |
-| You want answers you can trust to be the published model's | You have a PC, or a Mac with an Intel chip: not supported |
+| You want to keep the published weights without further quantization | You have a PC, or a Mac with an Intel chip: not supported |
 
 ## Quick start
 
 You need an Apple Silicon Mac (M1 or newer), Python 3.12 or newer ([python.org](https://www.python.org/downloads/)), and
-about 16 GB of free disk (only the parts of the model the engine uses are downloaded).
+at least 40 GB free before downloading the model (36.81 GB of model data plus small configuration files and 3 GB to keep free).
 
 **The easy way: let your AI assistant do it.** Open Claude Code, Codex or Cursor in an empty folder and paste:
 
@@ -106,7 +115,7 @@ about 16 GB of free disk (only the parts of the model the engine uses are downlo
 
 **By hand:**
 
-1. **Install.** The script checks your Mac, installs everything in a `.venv` folder and measures your disk.
+1. **Install.** The script checks your Mac, installs dependencies in `.venv` and checks an existing model if present. No weights are downloaded.
 
    ```
    git clone https://github.com/ferdinandobons/pockettitan && cd pockettitan
@@ -114,11 +123,11 @@ about 16 GB of free disk (only the parts of the model the engine uses are downlo
    source .venv/bin/activate
    ```
 
-2. **Download Qwen4-35B and talk to it.** The exact download commands are in
+2. **Download Qwen4-35B and talk to it.** Skip the download if the installer found your model. Allow 40 GB free for a new installation. Use `pockettitan --offline` for private prompts. Standard interactive GSQ chat can search and open web pages automatically. The exact download commands are in
    [docs/MAC_QUICKSTART.md](docs/MAC_QUICKSTART.md). Then:
 
    ```
-   pockettitan chat  --model ~/models/Qwen4-35B-A3B-GSQ   # talk in the terminal
+   pockettitan   # talk in the terminal
    pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ   # a server for your apps
    ```
 
@@ -126,6 +135,20 @@ about 16 GB of free disk (only the parts of the model the engine uses are downlo
 
 `pockettitan doctor` shows your memory, your disk speed and the settings it will use. `pockettitan monitor` opens a live
 dashboard. All settings: [docs/USAGE.md](docs/USAGE.md).
+
+On macOS, starting another chat prompts you before loading a second model. Press Enter to cancel, type `keep` to run both or `close PID` with the displayed number to end the previous chat and discard its unsaved conversation.
+
+## Standalone tools
+
+Run `pockettitan` to open a conversation. Interactive Qwen4 GSQ can use tools when needed. Files default to `~/.pockettitan/files`. To select an existing folder instead, run the following command from that folder.
+
+```sh
+pockettitan --folder .
+```
+
+Thinking defaults to `low`. Reasoning and answers appear as they are generated. Use `/thinking hide` to hide reasoning, `/thinking off` to disable it and `/stats` to check memory and speed.
+Use `pockettitan --offline` to disable tools. Otherwise interactive Qwen4 GSQ can search and read public HTTPS pages automatically. Queries go to Bing by default. Avoid sensitive prompts and private links. Reading or creating a local file still requires a code. Approving a file read pauses web access until `/new`.
+See [permissions and limits](docs/USAGE.md#standalone-tools).
 
 ## Use it from apps
 
@@ -143,6 +166,7 @@ dashboard. All settings: [docs/USAGE.md](docs/USAGE.md).
 |---|---|
 | Your scripts (`openai` or `anthropic` Python packages, `curl`) | the address above |
 | Chat apps (Open WebUI, LibreChat) | add an OpenAI connection with the address above |
+| Pi coding agent | configure an OpenAI-compatible provider with the address above. See [setup](docs/USAGE.md#coding-agents). |
 | Claude Code | set `ANTHROPIC_BASE_URL=http://127.0.0.1:8000`; [full setup](docs/USAGE.md#coding-agents) |
 | OpenAI Codex CLI | a provider in `~/.codex/config.toml` with `base_url = "http://127.0.0.1:8000/v1"` and `wire_api = "responses"`; [full setup](docs/USAGE.md#coding-agents) |
 | OpenCode, Cline, Continue, Aider, Zed | an "OpenAI compatible" provider with the address above |
@@ -161,7 +185,7 @@ goal. Not supported yet: images, several answers at once.
 
 ## Results in detail
 
-Measured on a MacBook Air M2, 8 GB, internal SSD, with the IST-DASLab file used exactly as published.
+Measured on a MacBook Air M2, 8 GB, internal SSD, with the ISTA-DASLab file used exactly as published.
 
 | What | Result |
 |---|---|
@@ -199,7 +223,7 @@ measured the Mac first, then built each part to fit it, and checked every change
 | Where every millisecond of a token goes | 80 ms of GPU work is the floor; the rest is what we work on now |
 
 **How we check:** answers must stay identical to the bit (1,000 of 1,000 test questions); quality is compared with
-llama.cpp on the same file; every speed number comes from 10-minute A/B runs; the pass mark is written before the test.
+llama.cpp on the same file. Sustained writing tests run for 10 minutes per configuration. Document tests time a fixed input and response length.
 Most ideas we test do not pass, and they are not adopted.
 
 PocketTitan **combines known techniques** and tunes them for very small memory. We do not claim a new method.
@@ -207,17 +231,17 @@ PocketTitan **combines known techniques** and tunes them for very small memory. 
 ## FAQ
 
 **Can I run a 35B model on an 8 GB Mac?**
-Yes. PocketTitan runs Qwen4-35B-A3B (a 15.5 GB file) on a MacBook Air M2 with 8 GB, using about 4 GB of memory, at
+Yes. PocketTitan runs Qwen4-35B-A3B (15.05 GB of main weights on disk plus a 21.76 GB table) on a MacBook Air M2 with 8 GB, using about 4 GB of memory, at
 5.3 tokens/s. The model is a Mixture of Experts: only 3B of its 35B parameters work on each word, so the engine keeps the
 rest on the SSD and reads the experts it needs, while the GPU works.
 
 **Is the output the same as the original model?**
-Yes, the same as the published file (IST-DASLab GSQ, 3-bit IQ3_XXS) read whole: 1,000 of 1,000 MMLU answers and
-log-probabilities are identical at any cache size. No expert is skipped or replaced, and the weights are not re-quantized.
+Across the cache sizes tested in PocketTitan, all 1,000 MMLU answers and log-probabilities matched bit for bit.
+The engine keeps the published GSQ weights and computes every routed expert. Other engines can differ in numerical precision.
 
 **How is it different from llama.cpp, Ollama, LM Studio or mlx-lm?**
-They are made for models that fit in memory, and there they are faster. On an 8 GB Mac this model does not fit. PocketTitan
-is built for that case: it streams experts from the SSD and keeps the most used ones in a 1.5 GB cache.
+PocketTitan targets a specific case, running a model much larger than unified memory. It streams experts from the SSD
+and keeps frequently used ones in a 1.5 GB cache on the 8 GB Mac. We have yet to benchmark every engine on that same setup.
 
 **Does it work with coding agents and chat apps?**
 Yes. `pockettitan serve` speaks the OpenAI API (Chat Completions and Responses) and the Anthropic API, with streaming and
@@ -225,7 +249,7 @@ tool calling. Setups for Claude Code, Codex CLI, OpenCode, Cline, Zed, Open WebU
 [docs/USAGE.md](docs/USAGE.md).
 
 **Does it need the internet?**
-Only to download the model once. After that it runs fully offline, and nothing leaves your Mac.
+After the model download, local inference works offline. In interactive Qwen4 GSQ, the chosen search service receives queries and websites receive page requests automatically. External clients have their own network settings.
 
 **Which Macs are supported?**
 Apple Silicon Macs (M1 or newer). It is measured on a MacBook Air M2 with 8 GB; Macs with more memory can use it for a
@@ -236,7 +260,7 @@ Yes, that is the goal: big models on the Macs people already own. Qwen4-35B is t
 
 ## Credits
 
-- The model weights: Qwen (Qwen4-35B-A3B) and [IST-DASLab](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF)
+- The model weights: Qwen (Qwen4-35B-A3B) and [ISTA-DASLab](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF)
   (the compressed file). Its quality against the full-precision model is their claim; we measure against their file.
 - Ideas we build on: caching and reading from the SSD come from many earlier projects and papers.
 

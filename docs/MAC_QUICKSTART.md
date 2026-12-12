@@ -6,28 +6,33 @@ This is how the exact GSQ engine runs today on a Mac with Apple silicon.
 - No expert is skipped. Cache size and early reading do not change the output: 1,000/1,000 MMLU answers and
   log-probabilities identical, bit for bit.
 
-`pockettitan chat` and `pockettitan serve` run it (section 3).
+`pockettitan` and `pockettitan serve` run it (section 3).
 
 Measured on a MacBook Air M2 8 GB, macOS 27, MLX 0.32.5:
 - about 5.0 tok/s decoding;
 - 1.5 GB expert cache;
 - about 158 MB read from the SSD per token.
 
-Your own runs are saved in results/mac_runs.jsonl.
+The speed benchmark saves results in `results/mac_runs.jsonl`. Reading and writing are timed separately.
+For long documents and follow-up questions see the [experimental measurements](ENGINEERING.md#long-document-tests).
 
 ## 1. Install
 
 ```bash
 git clone https://github.com/ferdinandobons/pockettitan.git ~/PocketTitan
 cd ~/PocketTitan
-python3 -m venv .venv
-.venv/bin/pip install -e ".[mlx]"
+sh scripts/install.sh
 ```
+
+If the installer finds an existing model and reports it ready, skip to section 3. Otherwise continue with section 2. The installer does not download weights.
 
 The `mlx` extra brings MLX, mlx-lm, transformers and numpy. `gguf` (gguf-py) reads the GGUF headers; `huggingface_hub`
 provides the `hf` command. Both are now in the `mlx` extra.
 
-## 2. Download the model files (about 15 GB on disk)
+## 2. Download the model files (about 37 GB on disk)
+
+Check for at least 40 GB free before downloading. The main file uses about 15.05 GB on disk after range selection.
+The Q8_0 n-gram table adds 21.76 GB. Keep at least 3 GB free after the download.
 
 The GGUF files are fetched **in part**, by HTTP ranges, with `bench/gguf_fetch.py`.
 - Only the tensors the engine uses are downloaded.
@@ -66,16 +71,25 @@ JSON
 Paths in `gsq.json` can be absolute or relative to the model folder. The folder needs no other files: every weight
 comes from the GGUF files (checked on the test Mac with exactly these files).
 
+Verify the local files and check disk speed before starting.
+
+```bash
+.venv/bin/pockettitan doctor --model ~/models/Qwen4-35B-A3B-GSQ --disk-test
+```
+
 ## 3. Use it
+
+Interactive GSQ chat can send searches to Bing and open public HTTPS pages automatically. Choose `--offline` for private work. Local file actions require approval.
 
 ```bash
 source .venv/bin/activate
-pockettitan chat  --model ~/models/Qwen4-35B-A3B-GSQ    # talk in the terminal
+pockettitan    # talk in the terminal
+pockettitan --offline   # no file or web tools
 pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ    # a server for your apps (OpenAI and Anthropic APIs)
 ```
 
 It sets itself up: a 1.5 GB cache on an 8 GB Mac, context up to 16,384 tokens, exact mode (nothing skipped). The first
-answer starts after the model loads (30-60 s) and the prompt is read.
+answer starts after the model loads and the prompt is read. In two short sessions on the test Mac, loading took 23–24 seconds. Use `/stats` to see the time to the first model token after submission.
 
 ## 4. Measure the speed yourself (optional)
 

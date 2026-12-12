@@ -34,9 +34,10 @@ PFX_SLOTS = int(os.environ.get("POCKETTITAN_PREFIX_SLOTS", "2"))   # conversatio
 PFX_PARK_GB = float(os.environ.get("POCKETTITAN_PREFIX_PARK_GB", "0.6"))  # at most this much kept aside
 PFX_PARK_MIN = 1024  # shorter states are read again quickly: not kept
 ENGINE_LOG = True  # the engine's loading messages on stderr (the terminal chat turns them off unless --verbose)
-PT_CLEAR_CHUNK = os.environ.get("PT_CLEAR_CHUNK", "0") == "1"  # M-RAM6 2 (off until measured)
+PT_CLEAR_CHUNK = os.environ.get("PT_CLEAR_CHUNK", "1") == "1"  # M-RAM6 2 (default since batch 3)
 PT_DROP_LOGITS = os.environ.get("PT_DROP_LOGITS", "1") == "1"  # M-RAM6 1 (0: as before, for the A/B)
 CKPT_MAX, CKPT_MIN = 2, 64  # recurrent-state checkpoints kept (80B: ~80 MB of RAM each); prompts shorter than this: none
+PREFIX_CHECKPOINT_BYTES = 80 * 2**20  # A5: one extra recurrent snapshot per session, including parked states
 
 
 class UserError(Exception):
@@ -192,9 +193,9 @@ def check_model(path, engine="fast"):
     """-> dict(cfg, problems (cannot run), unpacked (why it must be packed first, or None), path, id)."""
     p = Path(path)
     if p.is_file():
-        raise UserError(f"{p} is a file: give the directory of an MLX 4-bit checkpoint (GGUF files are not supported)")
+        raise UserError(f"{p} is a file: for GGUF use the Qwen4 GSQ folder containing gsq.json, or select an MLX checkpoint directory")
     if not (p / "config.json").exists():
-        raise UserError(f"{p}: no config.json (give the directory of an MLX 4-bit Qwen3-MoE or Qwen3-Next checkpoint)")
+        raise UserError(f"{p}: no config.json (select the Qwen4 GSQ model folder or an MLX checkpoint directory)")
     cfg = _read_json(p / "config.json")
     if (p / GSQ_MANIFEST).exists():
         return _check_gsq(p, cfg, engine)
@@ -259,6 +260,36 @@ def gsq_files(p):
     return dict(gguf=f(man["gguf"]), ngram_gguf=f(man.get("ngram_gguf")))
 
 
+def gguf_missing(path, used):
+    """B4: why a GGUF fetched in part by bench/gguf_fetch.py lacks bytes the engine reads, or None. Only files with a
+    `<file>.ranges.json` manifest are checked (a full download has none): every tensor whose name passes `used` must
+    lie inside the fetched ranges, else it would be read as zeros from the sparse file."""
+    man = Path(str(path) + ".ranges.json")
+    if not man.exists():
+        return None
+    try:
+        rs = sorted((int(s), int(e)) for s, e in json.loads(man.read_text()))
+    except (OSError, ValueError, TypeError) as e:
+        return f"unreadable range list {man.name} ({e})"
+    merged = []
+    for s, e in rs:
+        if merged and s <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], e)
+        else:
+            merged.append([s, e])
+    covered = lambda s, e: any(a <= s and e <= b for a, b in merged)  # noqa: E731
+    try:
+        from pockettitan import gguf_index
+        tensors = gguf_index.read(path).tensors
+    except Exception as e:  # noqa: BLE001  (header not fetched: zeros)
+        return f"header not readable ({type(e).__name__}: {e})"
+    miss = [t.name for t in tensors if used(t.name)
+            and not covered(int(t.data_offset), int(t.data_offset) + int(t.n_bytes))]
+    if miss:
+        return f"{len(miss)} tensor(s) not downloaded, e.g. {miss[0]}"
+    return None
+
+
 def _check_gsq(p, cfg, engine):
     """A GSQ GGUF model (M-USE): config and tokenizer in the directory, every weight from the GGUF files of gsq.json, run
     by the exact Mac path (MacEngine with dense GGUF weights, skeleton load, experts in exact slots; bench/mac_run.py)."""
@@ -282,6 +313,16 @@ def _check_gsq(p, cfg, engine):
             problems.append(f"{GSQ_MANIFEST}: {k} {v} not found (see docs/MAC_QUICKSTART.md for the download)")
     if files and files.get("ngram_gguf") is None:
         problems.append(f"{GSQ_MANIFEST}: needs \"ngram_gguf\" (the n-gram Q8_0 GGUF; see docs/MAC_QUICKSTART.md)")
+    # B4: a sparse download (bench/gguf_fetch.py) has the full size from the start; unfetched regions read as zeros
+    nl = cfg.get("num_hidden_layers")
+    used = {"gguf": lambda n: not (m := re.match(r"blk\.(\d+)\.", n)) or not isinstance(nl, int) or int(m[1]) < nl,
+            "ngram_gguf": lambda n: n == "per_layer_token_embd.weight"}  # what the engine reads (layer nl+: MTP, unused)
+    for k, v in files.items():
+        if v is not None and v.is_file() and k in used:
+            why = gguf_missing(v, used[k])
+            if why:
+                problems.append(f"{GSQ_MANIFEST}: {k} {v}: {why} (interrupted download? run the same "
+                                "bench/gguf_fetch.py command again: it resumes)")
     if not any((p / f).exists() for f in ("tokenizer.json", "tokenizer_config.json")):
         problems.append("no tokenizer files")
     return dict(cfg=cfg, problems=problems, unpacked=None, path=p, id=p.resolve().name,
@@ -495,17 +536,31 @@ def configure_gsq(hw, m, o):
         raise UserError("on Apple Silicon there is no separate VRAM tier and no runahead: use --ram-gb")
     cfg, total = m["cfg"], hw["ram"]["total_gb"]
     top = ctx_top(cfg, "mlx")
-    ctx = o.max_ctx if o.max_ctx != AUTO_CTX else min(top, 16384 if total < 12 else 65536)
+    small = int(os.environ.get("PT_MAX_CTX") or 16384)  # R1-A: 32768 under test on < 12 GB (behind this flag)
+    ctx = o.max_ctx if o.max_ctx != AUTO_CTX else min(top, small if total < 12 else 65536)
     if not MIN_CTX <= ctx <= top:
         raise UserError(f"--max-ctx must be between {MIN_CTX} and {top}")
     if o.ram_gb is not None:
         cache = o.ram_gb
     else:
         cache = 1.5 if total < 12 else min(GSQ_EXPERTS_GB, total - GSQ_FREE_GB)
+    # B5: the unified-memory budget check of the other Mac paths (check_budgets): skeleton + KV cache + overhead + cache
+    kv = kv_gb(cfg, ctx, "mlx")
+    bmi = dict(resident_gb=GSQ_SKELETON_GB, N_e_gb=GSQ_EXPERTS_GB)
+    fixed = GSQ_SKELETON_GB + kv + ac.overheads(bmi, "unified")[1]
+    caps = [c for c in (o.budget_gb, o.ram_budget_gb) if c is not None]
+    if o.ram_gb is None and caps and cache > min(caps) - fixed:  # automatic cache: fit it to the user's budget
+        cache = math.floor((min(caps) - fixed) * 100) / 100
+        if cache < ac.MIN_RAM_TIER_GB:
+            why = (f"the GSQ model needs {fixed + ac.MIN_RAM_TIER_GB:.2f} GB (skeleton {GSQ_SKELETON_GB} + KV cache "
+                   f"{kv:.2f} ({ctx} tokens) + overhead + the smallest expert cache {ac.MIN_RAM_TIER_GB}), more than "
+                   f"the budget of {min(caps):g} GB")
+            return None, dict(ok=False, reason=why, warnings=[]), None, why
     cache = round(max(0.5, cache), 2)
+    check_budgets(o, bmi, "mlx", 0.0, cache, kv)
     st = dict(engine="mlx", cache_gb=cache, max_ctx=ctx, gsq=m["gsq"])
     pl = dict(ok=True, warnings=[], ram_gb=cache)
-    mi = dict(resident_gb=GSQ_SKELETON_GB, kv_gb=round(kv_gb(cfg, ctx, "mlx"), 2))
+    mi = dict(resident_gb=GSQ_SKELETON_GB, kv_gb=round(kv, 2))
     return st, pl, mi, None
 
 
@@ -585,19 +640,47 @@ def configure_one(hw, m, engine, o, disk_test=False):
 
 
 # --------------------------------------------------------------------------------------------------- loading ----
+def _layout(c):
+    """B6: a cache's structure: class, quantization and nested caches (mlx_qwen4.AttnCache holds two)."""
+    kids = getattr(c, "caches", None)
+    return (type(c).__name__, getattr(c, "bits", None), getattr(c, "group_size", None),
+            None if kids is None else tuple(_layout(k) for k in kids))
+
+
+def _offsets(c):
+    """B6: the positions of a cache's trimmable parts (attention keys and values, the QSA indexer's keys)."""
+    kids = getattr(c, "caches", None)
+    if kids is not None:
+        return [o for k in kids for o in _offsets(k)]
+    return [c.offset] if c.is_trimmable() else []
+
+
 class MLXEngine:
     """pockettitan.fast_mlx.MacEngine (Apple Silicon) behind the methods Session uses: same expert file, cache policy,
     skip rule and substitutes as the PC engine (pockettitan/core)."""
     prefill_chunk = 4096  # A1: Session feeds the prompt in calls this long; StreamMoE takes T > 1 layer by layer (E84)
 
-    def __init__(self, path, cache_gb, skip_tau=None, sub_ranks=0, prefill_tau=None, profile=None, gsq=None, **_):
+    def __init__(self, path, cache_gb, skip_tau=None, sub_ranks=0, prefill_tau=None, profile=None, gsq=None, tokenizer=None, **_):
         from pockettitan.fast_mlx import MacEngine
         kw = {}
         if gsq:  # M-USE: the exact GSQ path, the settings of bench/mac_run.py --dense --skeleton --exact_slots
             kw = dict(gguf=gsq["gguf"], ngram_gguf=gsq["ngram_gguf"], dense_gguf=True, skeleton=True, exact_slots=True)
         self.e = MacEngine(path, cache_gb=cache_gb, skip_tau=skip_tau, sub_ranks=sub_ranks, prefill_tau=prefill_tau,
-                           profile=profile, log=lambda m: ENGINE_LOG and print(m, file=sys.stderr), **kw)
-        self.reset()
+                           profile=profile, tokenizer=tokenizer, log=lambda m: ENGINE_LOG and print(m, file=sys.stderr), **kw)
+        self.prefix_checkpoint = bool(os.environ.get("PT_PREFIX_CHECKPOINT") == "1" and gsq
+                                      and not (skip_tau or sub_ranks or prefill_tau)
+                                      and self.e.model_type == "qwen4_moe")
+        self.system_block = bool(os.environ.get("PT_SYSTEM_BLOCK") == "1" and gsq
+                                 and not (skip_tau or sub_ranks or prefill_tau)
+                                 and self.e.model_type == "qwen4_moe")
+        try:
+            from pockettitan.long_prompt import eligible
+            self.auto_long = not (skip_tau or sub_ranks or prefill_tau) and eligible(self.e, gsq)
+            self._long_verified = None
+            self.reset()
+        except BaseException:
+            self.e.close(save_profile=False)
+            raise
 
     def reset(self):
         self.cache = self.e.new_cache(MLX_KV_BITS, MLX_KV_GROUP)
@@ -611,6 +694,23 @@ class MLXEngine:
             import mlx.core as mx
             mx.clear_cache()
         return self.e.forward(list(ids), self.cache, decoding=False)
+
+    def long_prefill(self, ids):
+        if self._long_verified is None:
+            from pockettitan.long_prompt import check_kernels
+            try:
+                self._long_verified = check_kernels(self.e.src)
+            except (RuntimeError, ValueError, OSError):
+                self._long_verified = False
+        if not self._long_verified or len(ids) < 512:
+            return self.prefill(ids)
+        eng = self.e
+        old = eng.prompt_budget, eng.prompt_trim, eng.auto_packed
+        try:
+            eng.prompt_budget, eng.prompt_trim, eng.auto_packed = 750_000_000, True, True
+            return self.prefill(ids)
+        finally:
+            eng.prompt_budget, eng.prompt_trim, eng.auto_packed = old
 
     def step(self, tok):
         return self.e.forward([int(tok)], self.cache, decoding=True)
@@ -671,7 +771,10 @@ class MLXEngine:
     def load_prefix(self, f, n):
         from mlx_lm.models.cache import load_prompt_cache
         cache = load_prompt_cache(str(f))
-        if len(cache) != len(self.cache) or any(type(a) is not type(b) for a, b in zip(cache, self.cache)):
+        # B6: the same structure as a fresh cache (nested classes, quantization) and every position at n
+        if len(cache) != len(self.cache) or any(_layout(a) != _layout(b) for a, b in zip(cache, self.cache)):
+            return False
+        if any(o != n for c in cache for o in _offsets(c)):
             return False
         self.cache = cache
         return self._pos() == n
@@ -722,6 +825,36 @@ class DenseMLXEngine(MLXEngine):
         pass
 
 
+# B6: environment switches that change the engine's math (experiments; unset = default), part of a saved prompt's key
+MATH_ENV = ("PT_FP32_STREAM", "PT_FUSE_GU", "PT_ATTN_SCORE_MB", "PT_IDX_ROWS", "PT_MASK_SLICED",
+            "POCKETTITAN_MLX_BATCH", "POCKETTITAN_COMPILE")
+
+
+def store_identity(m, settings, *, packed_prefill=None):
+    """B6: what a saved prompt state depends on beyond the model's name and the engine settings: the weight files
+    (path, size, modification time: replaced weights at the same path never match), the KV cache format and the math
+    switches. The chat template and think level need nothing here: they change the token ids, which are in the key."""
+    p = Path(m["path"])
+    files = sorted(p.glob("*.safetensors")) + [p / "experts_pc.bin", p / "config.json", p / GSQ_MANIFEST]
+    files += [Path(v) for v in (settings.get("gsq") or {}).values() if v]
+    ident = []
+    for f in files:
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        ident.append([str(f.resolve()), st.st_size, st.st_mtime_ns])
+    switches = [[k, os.environ.get(k)] for k in MATH_ENV]
+    # Isolate experimental Metal prompt states without invalidating existing
+    # default caches when the new path is disabled.
+    if packed_prefill is None:
+        mode = os.environ.get("PT_PACKED_PREFILL")
+        packed_prefill = int(mode) if mode in ("1", "2") else 0
+    if packed_prefill:
+        switches.append(["PT_PACKED_PREFILL", str(int(packed_prefill))])
+    return [ident, [MLX_KV_BITS, MLX_KV_GROUP], switches]
+
+
 def load(m, settings):
     """Load tokenizer and engine -> Session. Engine messages go to stderr (stdout carries only generated text)."""
     s = dict(settings)
@@ -739,7 +872,7 @@ def load(m, settings):
                 eng = DenseMLXEngine(m["path"])
             elif kind == "mlx":
                 s.pop("max_ctx", None)
-                eng = MLXEngine(m["path"], **s)
+                eng = MLXEngine(m["path"], tokenizer=tok, **s)
             else:
                 import torch
                 if not torch.cuda.is_available():
@@ -757,6 +890,15 @@ def load(m, settings):
         raise UserError(f"missing package: {e} (run `pockettitan doctor`)") from e
     except Exception as e:  # noqa: BLE001  (disk, CUDA out of memory, C compiler, ...)
         raise UserError(f"could not load the model: {brief(e)}") from e
+    try:
+        return _make_session(m, settings, eng, tok, kind, max_ctx)
+    except BaseException:
+        if kind == "mlx":
+            eng.e.close(save_profile=False)
+        raise
+
+
+def _make_session(m, settings, eng, tok, kind, max_ctx):
     gen = {}
     if (m["path"] / "generation_config.json").exists():
         gen = _read_json(m["path"] / "generation_config.json")
@@ -770,9 +912,14 @@ def load(m, settings):
         rewind = eng.rewind if kind in ("mlx", "mlx-dense") else rewind_pc
     # saved first messages match only this model with the settings that shape its state (not the memory sizes)
     tag = json.dumps([m["id"], kind, sorted((k, str(v)) for k, v in settings.items()
-                                            if not any(w in k for w in ("gb", "ctx", "profile", "thread")))])
+                                            if not any(w in k for w in ("gb", "ctx", "profile", "thread")))]
+                     + store_identity(m, settings, packed_prefill=eng.e.packed_prefill if kind == "mlx" else False))
     home = Path(os.environ.get("POCKETTITAN_HOME") or Path.home() / ".pockettitan")
-    store = None if os.environ.get("POCKETTITAN_PROMPT_STORE") == "0" else         promptstore.PromptStore(home / "prompts" / Path(m["path"]).name, tag)
+    prompt_dir = home / "prompts" / Path(m["path"]).name
+    if getattr(eng, "system_block", False):
+        tag += f":system-block-v1:{eng.prefill_chunk}"
+        prompt_dir = prompt_dir / "system-block-v1"
+    store = None if os.environ.get("POCKETTITAN_PROMPT_STORE") == "0" else promptstore.PromptStore(prompt_dir, tag)
     return Session(eng, tok, max_ctx, eos_ids(gen, m["cfg"], tok), default_sampling(gen),
                    chunk=(getattr(eng, "prefill_chunk", 0) or 4) if m["cfg"]["model_type"] in ("qwen3_next", "qwen4_moe") else 512,
                    model_id=m["id"], rewind=rewind,
@@ -931,6 +1078,8 @@ class Result:
     think_cut: str | None = None    # "tokens" or "time" when a thinking budget closed the thinking
     ids: list = field(default_factory=list, repr=False)  # tokens after the prompt (generated, plus any wrap-up)
 
+    prior_model_s: float = 0.0  # completed generations before the final tool-assisted answer
+
     @property
     def tok_s(self):
         return (self.completion_tokens - 1) / self.decode_s if self.decode_s > 0 and self.completion_tokens > 1 else 0.0
@@ -948,10 +1097,15 @@ class Session:
         self.fed, self.dirty = [], False  # tokens in the engine's state; engine call in progress or failed
         # engines with recurrent layers (no rewind): copies of their state at the end of recent prompts
         self.ckpts = []  # dict(pos, ids: tuple of the tokens before pos, snap)
+        self.prefix_checkpoint = not rewind and getattr(eng, "prefix_checkpoint", False)
         self.parked = []  # M-PFX: other conversations, most recently used last: dict(cache, fed, ckpts, bytes)
         self.slots = PFX_SLOTS if hasattr(eng, "park") else 1
         self._kw = {}  # think level -> chat-template arguments
         self.turn_id = self._single("<|im_start|>")  # where a turn starts (Qwen chat format)
+        self.system_markers = None
+        if self.store and not rewind and getattr(eng, "system_block", False):
+            self.system_markers = tuple(self.tok.encode(x, add_special_tokens=False) for x in
+                                        ("<|im_start|>system\n", "<|im_end|>\n", "<|im_start|>user\n"))
         ids = [self._single(t) for t in ("<think>", "</think>")]
         self.think_ids = tuple(ids) if None not in ids else None
         self.wrap_ids = self.short_ids = None
@@ -1057,6 +1211,8 @@ class Session:
     def room(self, n_prompt, max_tokens=None):
         """Tokens that may be generated: max_tokens, cut to what is left of the context (agents ask for 32K and more:
         the answer then ends with finish "length" where the context ends). ContextOverflow if the prompt does not fit."""
+        if max_tokens is not None and max_tokens < 1:
+            raise UserError(f"max_tokens must be a positive integer (got {max_tokens!r})")  # B8: 0 meant "no limit"
         left = self.max_ctx - n_prompt
         if left < 1:
             raise ContextOverflow(f"prompt ({n_prompt} tokens) does not fit the context of {self.max_ctx} tokens "
@@ -1072,13 +1228,37 @@ class Session:
     def _pick(self, h, s, rng):
         return sample(self.eng.logits(h), s, rng)
 
+    def _prompt_cut(self, ids):
+        # Start of the generation prompt (the last <|im_start|>), else before the last token.
+        if self.turn_id is None:
+            return len(ids) - 1
+        return next((i for i in range(len(ids) - 1, max(-1, len(ids) - 16), -1)
+                     if ids[i] == self.turn_id), len(ids) - 1)
+
+    def _matching_snapshot(self, ckpts, ids, n):
+        best = None
+        for c in ckpts:
+            pos = c["pos"]
+            if pos > n or (best and pos <= best["pos"]) or tuple(ids[:pos]) != c["ids"]:
+                continue
+            if "chunk" in c:
+                # A5 stores only a run of whole chunks starting at 0. A new split anywhere
+                # before that position could change the math, even with identical token IDs.
+                boundary = promptstore.boundary(ids, self.turn_id) if self.store else None
+                if (not self.prefix_checkpoint or c["chunk"] != self.chunk or self._prompt_cut(ids) < pos
+                        or (boundary is not None and boundary < pos)):
+                    continue
+            best = c
+        return best
+
     def _usable(self, fed, ckpts, ids):
         """Prompt tokens a state (fed, ckpts) can serve without reading them again (the rules of _stream)."""
         top = min(len(fed), len(ids) - 1)
         n = next((i for i in range(top) if fed[i] != ids[i]), top)
         if n == len(fed) or (self.rewind and n):
             return n
-        return max((c["pos"] for c in ckpts if c["pos"] <= n and tuple(ids[:c["pos"]]) == c["ids"]), default=0)
+        ck = self._matching_snapshot(ckpts, ids, n)
+        return ck["pos"] if ck else 0
 
     def _switch(self, ids):
         """M-PFX: serve this prompt from the kept conversation that already holds most of it; keep the current one
@@ -1087,10 +1267,23 @@ class Session:
         best = max(self.parked, key=lambda p: self._usable(p["fed"], p["ckpts"], ids), default=None)
         bn = self._usable(best["fed"], best["ckpts"], ids) if best else 0
         lost = len(self.fed) - cur  # tokens of the current state this prompt would throw away
-        if bn <= cur and (lost < PFX_PARK_MIN or cur >= PFX_PARK_MIN):
+        if bn <= cur and lost < PFX_PARK_MIN:
             return
+        nb = None
+        if bn <= cur and cur >= PFX_PARK_MIN:
+            # B7: the prompt reuses a part of the state but would throw away more than it reuses (a side request on a
+            # long conversation): keep the state aside, if it fits the byte cap, and read the shared part again
+            if lost <= cur:
+                return
+            nb = self.eng.cache_bytes(self.eng.cache, [k["snap"] for k in self.ckpts])
+            # only if it stays parked: the loop below drops the shortest states first (the slots, the byte cap); a state
+            # parked and dropped at once would lose the shared part too
+            longer = [p for p in self.parked if len(p["fed"]) > len(self.fed)]
+            if len(longer) + 1 > self.slots - 1 or sum(p["bytes"] for p in longer) + nb > PFX_PARK_GB * 1e9:
+                return
         if len(self.fed) >= PFX_PARK_MIN:
-            nb = self.eng.cache_bytes(self.eng.cache, [k["snap"] for k in self.ckpts])  # before the swap (may raise)
+            if nb is None:
+                nb = self.eng.cache_bytes(self.eng.cache, [k["snap"] for k in self.ckpts])  # before the swap (may raise)
             c = self._call(self.eng.park)
             self.parked.append(dict(cache=c, fed=self.fed, ckpts=self.ckpts, bytes=nb))
         else:
@@ -1162,10 +1355,9 @@ class Session:
         n = next((i for i in range(top) if self.fed[i] != ids[i]), top)
         snaps = not self.rewind and hasattr(self.eng, "snapshot")
         if snaps and n < len(self.fed):  # back to the latest checkpoint this prompt starts with (an agent's next turn)
-            ck = max((c for c in self.ckpts if c["pos"] <= n and tuple(ids[:c["pos"]]) == c["ids"]),
-                     key=lambda c: c["pos"], default=None)
-            self.ckpts = [c for c in self.ckpts if c["pos"] <= n]  # later positions are about to be overwritten
+            ck = self._matching_snapshot(self.ckpts, ids, n)
             if ck:
+                self.ckpts = [c for c in self.ckpts if c["pos"] <= ck["pos"]]  # later positions will be overwritten
                 self._call(self.eng.restore, ck["snap"])
                 n, self.fed = ck["pos"], self.fed[:ck["pos"]]
             else:
@@ -1182,6 +1374,10 @@ class Session:
         # session, else saved when reached
         saveb = None
         b = promptstore.boundary(ids, self.turn_id) if self.store else None
+        if (b is None and not n and self.store and self.system_markers
+                and self.chunk == self.eng.prefill_chunk):
+            # Only save states built from scratch with the same whole-block splits.
+            b = promptstore.system_block(ids, self.turn_id, *self.system_markers, self.chunk)
         if b is not None and n < b:
             got = self._call(self.store.load, self.eng, ids[:b])
             if got:
@@ -1196,9 +1392,20 @@ class Session:
         # checkpoint where the generation prompt starts (the last <|im_start|>): the next turn's prompt starts with
         # all before it, whatever the template writes after it (Qwen3-Next-Thinking opens <think> there); else before
         # the prompt's last token
-        cut = next((i for i in range(len(ids) - 1, max(-1, len(ids) - 16), -1) if ids[i] == self.turn_id), len(ids) - 1) \
-            if self.turn_id is not None else len(ids) - 1
+        cut = self._prompt_cut(ids)
         cut = cut if snaps and cut >= CKPT_MIN and cut > n and not any(c["pos"] == cut for c in self.ckpts) else None
+        anchor = None
+        if (self.prefix_checkpoint and not n and cut and
+                not any("chunk" in c for p in self.parked for c in p["ckpts"])):
+            # Do not introduce any new prefill split or checkpoint an extension of a partial
+            # chunk (including a disk restore, a conversation turn or a forced closing tag).
+            # A disk boundary at a complete block does not change prefill splits.
+            stop = min(cut - 1, saveb) if saveb else cut - 1
+            anchor = (stop // self.chunk) * self.chunk
+        prefill = self.eng.prefill
+        if (not n and b is None and not self.parked and self.chunk == 4096 and self.max_ctx == 16384
+                and len(ids) >= 14000 and getattr(self.eng, "auto_long", False)):
+            prefill = self.eng.long_prefill
         while n < len(ids):
             if cancel():
                 res.finish_reason = "cancelled"
@@ -1209,18 +1416,30 @@ class Session:
             # (the last layer's streams, outputs and expert buffers, ~0.36 GB at 4096 tokens) is not kept alive
             if PT_DROP_LOGITS:
                 h = None
-            h = self._call(self.eng.prefill, part)
+            h = self._call(prefill, part)
             self.fed += part
             n += len(part)
             if n == saveb:
                 self._call(self.store.save, self.eng, ids[:n])
+            if n == anchor:
+                snap = self._call(self.eng.snapshot)
+                size = self._call(self.eng.cache_bytes, (), [snap])
+                if size <= PREFIX_CHECKPOINT_BYTES:
+                    self.ckpts.append(dict(pos=n, ids=tuple(ids[:n]), snap=snap, chunk=self.chunk, size=size))
+                del snap
             if n == cut:
-                if len(self.ckpts) >= CKPT_MAX:
-                    self.ckpts.pop(0)
+                regular = [i for i, c in enumerate(self.ckpts) if "chunk" not in c]
+                if len(regular) >= CKPT_MAX:
+                    self.ckpts.pop(regular[0])
                 self.ckpts.append(dict(pos=n, ids=tuple(ids[:n]), snap=self._call(self.eng.snapshot)))
             if n < len(ids):  # FastNext.prefill leaves its last token's cache accounting to the caller
                 self._call(self.eng.update_cache)
             yield "prefill", (n, len(ids))
+        if cancel():  # B8: cancelled at the last prefill event: no token picked or emitted
+            self._call(self.eng.update_cache)  # the prompt's last token's accounting, as after a pick
+            res.finish_reason = "cancelled"
+            yield "done", res
+            return
         tok = self._call(self._pick, h, s, rng)
         self._call(self.eng.update_cache)
         t1 = time.perf_counter()

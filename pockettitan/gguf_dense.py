@@ -40,7 +40,7 @@ import mlx.core as mx
 import mlx.nn as nn
 import numpy as np
 
-from pockettitan import gguf_kernels as gk
+from pockettitan import gguf_index, gguf_kernels as gk
 from pockettitan.mlx_qwen4 import NGramHash  # one way: mlx_qwen4.load imports this module when it is called
 
 GS = 32
@@ -107,6 +107,39 @@ def pack(q, bits):
 
 # ---- modules ----
 
+_AFF_REPLACE = os.environ.get("PT_AFFINE_REPLACE") == "1"
+_AFF = {"left": int(float(os.environ.get("PT_AFFINE_CACHE_MB", "0")) * 2**20), "used": 0,  # D1 budget, bytes
+        "order": os.environ.get("PT_AFFINE_ORDER", "small")}  # small: plan_affine picks the smallest first; first: call order
+
+
+def _aff_bytes(m):
+    """Bytes of a QLinear's fp32 (scales, biases) [rows, cols/32], 0 if they are stored as fp32 already."""
+    s = m.scales
+    if s.dtype == mx.float32:
+        return 0
+    return 2 * 4 * s.shape[0] * s.shape[1] * (8 if "sc" in m else 1)
+
+
+def plan_affine(model, log=None):
+    """D1 with a budget: every QLinear is called once per token (per layer), and the cost saved per call is a few small
+    graphs, about the same for each: so the smallest linears give the most calls saved per MB. Marks, smallest first,
+    the linears whose fp32 scales fit in PT_AFFINE_CACHE_MB (kept at their first call)."""
+    if _AFF["left"] <= 0 or _AFF["order"] != "small":
+        return 0
+    qs = sorted((m for m in model.modules() if isinstance(m, QLinear) and _aff_bytes(m)), key=_aff_bytes)
+    left, n = _AFF["left"], 0
+    for m in qs:
+        nb = _aff_bytes(m)
+        if nb > left:
+            break
+        object.__setattr__(m, "_aff_ok", True)
+        left -= nb
+        n += 1
+    if log:
+        log(f"  D1: fp32 scales kept for {n} of {len(qs)} linears ({(_AFF['left'] - left) / 2**20:.0f} MB)")
+    return n
+
+
 class QLinear(nn.Module):
     """y = x W^T, W in MLX affine form (group 32, fp32 scales and biases); output in x's dtype.
     The scales are held either as fp32 `scales`, `biases` [rows, cols/32], or compact, as the GGUF stores them (the
@@ -122,15 +155,34 @@ class QLinear(nn.Module):
             self.sc, self.m = sc, m
 
     def affine(self):
-        """fp32 (scales, biases) [rows, cols/32]."""
+        """fp32 (scales, biases) [rows, cols/32]. D1: kept after the first call while the PT_AFFINE_CACHE_MB budget lasts
+        (the compact form saves memory; rebuilding costs ~480 small graphs per token); off by default until measured."""
+        aff = self.__dict__.get("_aff")
+        if aff is not None:
+            return aff
         s = self.scales
         if s.dtype == mx.float32:
             return s, self.biases
         s = s.astype(mx.float32)
         if "sc" not in self:
-            return s, s * -128.0
-        return ((s[..., None] * self.sc).reshape(s.shape[0], -1),
-                (-(self.biases.astype(mx.float32)[..., None] * self.m)).reshape(s.shape[0], -1))
+            out = s, s * -128.0
+        else:
+            out = ((s[..., None] * self.sc).reshape(s.shape[0], -1),
+                   (-(self.biases.astype(mx.float32)[..., None] * self.m)).reshape(s.shape[0], -1))
+        nb = 2 * out[0].size * 4
+        if self.__dict__.get("_aff_ok", _AFF["order"] == "first") and _AFF["left"] >= nb:
+            mx.eval(*out)
+            _AFF["left"] -= nb
+            _AFF["used"] += nb
+            if _AFF_REPLACE:
+                # D1 variant: promote to the existing full-precision representation.
+                # Evaluation above must finish before releasing the compact inputs.
+                self.scales, self.biases = out
+                self.pop("sc", None)
+                self.pop("m", None)
+            else:
+                object.__setattr__(self, "_aff", out)  # not a module parameter: not saved, not counted as a weight
+        return out
 
     def __call__(self, x):
         s, b = self.affine()
@@ -243,7 +295,7 @@ class _Src:
     def __init__(self, path):
         import gguf
         self.gguf, self.path = gguf, str(path)
-        r = gguf.GGUFReader(self.path)
+        r = gguf_index.read(self.path)
         self.t = {t.name: (int(t.data_offset), int(t.n_bytes), t.tensor_type.name, [int(x) for x in t.shape])
                   for t in r.tensors}
         del r
@@ -541,7 +593,6 @@ def load_dense(model, gguf_path, check=False, log=print, big_check_rows=8192, co
 
 
 _SPLIT = re.compile(r"-(\d{5})-of-(\d{5})\.gguf$")
-_head_meta_cache = {}
 
 
 def ngram_head_meta(path):
@@ -554,17 +605,7 @@ def ngram_head_meta(path):
         first = path[:m.start()] + f"-00001-of-{m.group(2)}.gguf"
         if os.path.exists(first):
             path = first
-    if path not in _head_meta_cache:
-        import gguf
-        r = gguf.GGUFReader(path)
-        got = {}
-        for k, v in r.fields.items():
-            for x in ("head_offsets", "head_vocab_sizes"):
-                if k.endswith(".ple." + x):
-                    got[x] = [int(y) for y in v.contents()]
-        del r
-        _head_meta_cache[path] = (got["head_offsets"], got["head_vocab_sizes"]) if len(got) == 2 else None
-    return _head_meta_cache[path]
+    return gguf_index.read(path).heads
 
 
 class GGUFNGram(NGramHash):
@@ -579,9 +620,8 @@ class GGUFNGram(NGramHash):
 
     def __init__(self, path, a, ple_index, threads=8, meta_gguf=None):
         from concurrent.futures import ThreadPoolExecutor
-        import gguf
         super().__init__(a, ple_index)
-        r = gguf.GGUFReader(str(path))
+        r = gguf_index.read(path)
         t = next((x for x in r.tensors if x.name == "per_layer_token_embd.weight"), None)
         if t is None:
             raise ValueError(f"{path}: no per_layer_token_embd.weight (not the n-gram GGUF)")

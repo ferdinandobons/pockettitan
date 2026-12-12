@@ -22,6 +22,7 @@ simd_sum. Super-blocks (QK_K = 256 weights), all little-endian, d = fp16 scale:
           + delta sign | 4 x u16 scales: 3 bits per 16 weights, the fp16 d in their top nibbles;
           w = d (2 s + 1) (grid +- 1/8).
 """
+
 import mlx.core as mx
 import numpy as np
 
@@ -180,7 +181,35 @@ def _signs():
     return _ksigns
 
 
+_selftest_state = None  # None: not run; "running"; True: passed
+
+
+def selftest(mv=None):
+    """B10: the kernels sum each row with simd_sum over a 32-thread threadgroup, which assumes 32-wide SIMD groups (every
+    Apple GPU so far). One tiny Q6_K matvec against its exact value at first use: 2 rows of 256 weights, all 1 (row 0)
+    and 2 (row 1), x = 1..256 -> 32896 and 65792, exact in float32. Raises RuntimeError when the GPU sums otherwise."""
+    global _selftest_state
+    _selftest_state = "running"  # matvec below compiles its kernel without testing again
+    blk = np.zeros((2, BLOCK_BYTES["Q6_K"]), np.uint8)
+    blk[:, :128] = 0x11  # low 4 bits of q: 1
+    blk[:, 128:192] = 0xAA  # high 2 bits of q: 2 -> q = 33, w = d * scale * (q - 32) = scale
+    blk[0, 192:208], blk[1, 192:208] = 1, 2  # int8 scales
+    blk[:, 208:210] = np.array([1.0], np.float16).view(np.uint8)  # d = 1
+    x = mx.array(np.arange(1, QK_K + 1, dtype=np.float32))
+    want, ok = np.array([32896.0, 65792.0], np.float32), False
+    try:
+        y = np.array((mv or matvec)("Q6_K", mx.array(blk.reshape(-1)), x, 2))
+        ok = np.array_equal(y, want)
+    finally:
+        _selftest_state = True if ok else None  # failed: every later kernel use raises again
+    if not ok:
+        raise RuntimeError(f"GGUF matvec self-test failed: got {y.tolist()}, expected {want.tolist()} (the Metal kernels "
+                           "assume 32-wide SIMD groups; this GPU does not match)")
+
+
 def _kernel(kind):
+    if _selftest_state is None:
+        selftest()
     if kind not in _kernels:
         src = _SKELETON.replace("BB", str(BLOCK_BYTES[kind])).replace("BODY", _BODY[kind])
         _kernels[kind] = mx.fast.metal_kernel(name=f"matvec_{kind.lower()}",
@@ -200,6 +229,59 @@ def _nb(n_blocks):
         a = _nbs[n_blocks] = mx.array([n_blocks], dtype=mx.uint32)
         mx.eval(a)
     return a
+
+
+# R1-B r3. Only batch long enough groups in the prompt. Decode retains
+# exactly the old launch shape, including when the experiment is enabled.
+PACKED_CALLS = 0
+EXTENDED_CALLS = 0
+_packed_kernels = {}
+
+
+def extended_matvec(kind, w, x, rows):
+    global EXTENDED_CALLS
+    if kind in ("IQ2_XS", "IQ2_XXS") and x.ndim == 2 and x.shape[0] >= 16:
+        EXTENDED_CALLS += 1
+        return _packed_matvec(kind, w, x, rows)
+    return expert_matvec(kind, w, x, rows)
+
+
+def expert_matvec(kind, w, x, rows):
+    """Use the packed kernel only for large expert groups, never for dense layers."""
+    if x.ndim != 2 or x.shape[0] < 16 or kind not in ("IQ3_S", "IQ2_S", "IQ3_XXS"):
+        return matvec(kind, w, x, rows)
+    return _packed_matvec(kind, w, x, rows)
+
+
+def _packed_matvec(kind, w, x, rows, *, count=True):
+    n, nb = x.shape[0], x.shape[-1] // QK_K
+    assert w.size == rows * nb * BLOCK_BYTES[kind], (w.size, rows, nb)
+
+    from pockettitan.gguf_packed import packed_source
+
+    global PACKED_CALLS
+    if _selftest_state is None:
+        selftest()
+    if kind not in _packed_kernels:
+        source = packed_source(kind, BLOCK_BYTES[kind]).replace("RR", "2").replace("VV", "4")
+        # Only the last tile can be partial. Reuse four scalar inputs regardless
+        # of how many distinct routing counts occur in a long prompt.
+        if source.count("uint nvec = n_vec[0];") != 1:
+            raise RuntimeError("Packed kernel vector count declaration changed")
+        source = source.replace("uint nvec = n_vec[0];",
+                                "uint nvec = (threadgroups_per_grid.y - 1) * 4 + n_vec[0];")
+        _packed_kernels[kind] = mx.fast.metal_kernel(
+            name=f"prefill_r2v4_{kind.lower()}",
+            input_names=["w", "x", "grid", "ksigns", "n_blocks", "n_vec", "n_rows"],
+            output_names=["y"], source=source, header=_HEADER)
+    if count:
+        PACKED_CALLS += 1
+    y = _packed_kernels[kind](
+        inputs=[w, x.astype(mx.float32).reshape(-1), _grid(kind), _signs(), _nb(nb),
+                _nb((n - 1) % 4 + 1), _nb(rows)],
+        grid=(((rows + 1) // 2) * 32, (n + 3) // 4, 1), threadgroup=(32, 1, 1),
+        output_shapes=[(n * rows,)], output_dtypes=[mx.float32])[0]
+    return y.reshape(n, rows)
 
 
 def matvec(kind, w, x, rows):
@@ -227,6 +309,8 @@ _skernels = {}
 
 
 def _slot_kernel(kind):
+    if _selftest_state is None:
+        selftest()
     if kind not in _skernels:
         src = _SLOT_SKELETON.replace("BB", str(BLOCK_BYTES[kind])).replace("BODY", _BODY[kind])
         _skernels[kind] = mx.fast.metal_kernel(name=f"matvec_slots_{kind.lower()}",

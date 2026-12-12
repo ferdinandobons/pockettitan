@@ -48,4 +48,4 @@ Write-Host ""
 Write-Host "Next: download a model (see README, 'Pick a model'), then:" -ForegroundColor Cyan
 Write-Host "  .venv\Scripts\activate"
 Write-Host "  pockettitan pack --model models\MODEL"
-Write-Host "  pockettitan chat --model models\MODEL"
+Write-Host "  pockettitan --model models\MODEL"

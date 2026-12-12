@@ -199,9 +199,8 @@ const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", 
 function runKind(s) {
   if (!s.watching) return s.engine ? "server" : "none";  // served by `pockettitan serve` itself, or the monitor with no model
   const c = " " + (s.watching.cmd || "") + " ";
-  if (/\sstart\s/.test(c) || /^\s*\S*pockettitan(\.exe)?\s*$/.test(c)) return "both";  // the one command: chat + server
   if (/\sserve\s/.test(c)) return "server";
-  if (/\schat\s/.test(c)) return "terminal";
+  if (/(?:pockettitan(?:\.exe|\.cli)?)(?:\s+[-]|\s*$)/.test(c)) return "terminal";
   return "other";
 }
 function source(h, kind) {
@@ -273,7 +272,7 @@ function draw(s, cur) {
   const tps = rate("tok", 6, cur) ?? rate("written", 6, cur);
   if (!running) {
     head = "No model running"; pill = "off"; pillTxt = "No model";
-    sub = "Start PocketTitan (for example <code>pockettitan chat</code> or <code>pockettitan serve</code>): this page follows it by itself.";
+    sub = "Start PocketTitan (for example <code>pockettitan</code> or <code>pockettitan serve</code>): this page follows it by itself.";
   } else if (ph === "prefill") {
     const p = prog(s);
     head = appBusy ? "Busy with an app request" : "Reading your prompt"; pill = "reading"; pillTxt = "Reading";

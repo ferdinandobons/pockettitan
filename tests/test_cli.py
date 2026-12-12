@@ -8,6 +8,7 @@ import base64
 import http.client
 import io
 import itertools
+import importlib.util
 import json
 import math
 import os
@@ -258,7 +259,7 @@ class Generation(unittest.TestCase):
         self.assertEqual(collect(s, [1, 2, 3, 4, 5, 6])[1].reused_tokens, 4)
 
     def test_cancel(self):
-        polls = iter([False, False, True])
+        polls = iter([False, False, False, True])  # before the chunk, before the first pick (B8), after h, after e
         text, r = collect(session("hello"), [1], cancel=lambda: next(polls))
         self.assertEqual((text, r.finish_reason), ("he", "cancelled"))
 
@@ -474,13 +475,14 @@ class Thinking(unittest.TestCase):
         self.assertEqual(req["think"].level, "low")
 
     def test_cli_options(self):
-        a = args("chat", "--think", "off", "--think-budget", "100", "--think-time", "20", "--hide-thinking")
+        a = args("--thinking", "off", "--thinking-budget", "100", "--thinking-time", "20", "--hide-thinking")
         self.assertEqual(cli.think_of(a), g.Think("off", 100, 20.0))
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
-            args("run", "--think", "lots")
+            args("run", "--thinking", "lots")
 
 
 class DeviceSampling(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "optional PyTorch sampling backend")
     def test_same_draws_as_host(self):
         import random
         import torch
@@ -741,7 +743,7 @@ class Commands(Temp):
         self.assertIn("NOT ready", r.stdout)
 
     def test_every_help(self):
-        for c in ([], ["doctor"], ["pack"], ["run"], ["chat"], ["serve"]):
+        for c in ([], ["doctor"], ["pack"], ["run"], ["serve"]):
             rc, out, _ = self.main(*c, "--help")
             self.assertEqual(rc, 0)
             self.assertIn("usage: pockettitan", out)
@@ -754,7 +756,7 @@ class Commands(Temp):
 
     def test_missing_model(self):
         with mock.patch.dict("os.environ", {"POCKETTITAN_MODEL": ""}):
-            for c in (["run", "hi"], ["pack"], ["serve"], ["chat"]):
+            for c in (["run", "hi"], ["pack"], ["serve"], []):
                 rc, _, err = self.main(*c)
                 self.assertEqual(rc, 2)
                 self.assertIn("--model", err)
@@ -775,6 +777,33 @@ class Commands(Temp):
         rc, out, _ = self.doctor("-m", str(self.d))
         self.assertEqual(rc, 1)
         self.assertIn("pockettitan pack", out)
+
+    def test_gsq_doctor_text_json_and_disk(self):
+        gsq = {"gguf": "example.gguf"}
+        model = dict(id="test", gsq=gsq, problems=[], unpacked=None)
+        plan = (dict(engine="mlx", gsq=gsq), dict(ram_gb=1.5), dict(resident_gb=1.9, kv_gb=0.26), None)
+        with (mock.patch.object(g, "check_model", return_value=model),
+              mock.patch.object(g, "configure", return_value=plan),
+              mock.patch.object(cli.ac, "probe_disk", return_value={"gbps": 1.25}) as probe):
+            rc, out, _ = self.doctor("-m", "test")
+            self.assertEqual(rc, 0)
+            self.assertIn("GSQ skeleton", out)
+            probe.assert_not_called()
+            rc, out, _ = self.doctor("-m", "test", "--disk-test", "--json")
+            self.assertEqual(json.loads(out)["disk"]["gbps"], 1.25)
+            probe.assert_called_once_with("example.gguf", 1 << 20, sample_mb=64)
+            probe.side_effect = OSError("read failed")
+            rc, out, _ = self.doctor("-m", "test", "--disk-test", "--json")
+            self.assertEqual(rc, 1)
+            self.assertFalse(json.loads(out)["ok"])
+
+    def test_verbose_commands(self):
+        rc, out, err = self.chat(session("hello"), "/thinking off", "/thinking show", "/stats", "/help", "hi")
+        self.assertEqual(rc, 0)
+        self.assertIn("low · shown", err)
+        self.assertIn("status", err)
+        self.assertIn("/thinking show|hide", err)
+        self.assertIn("prompt tokens", err)
 
     def test_doctor_unsupported(self):
         make_model(self.d)
@@ -940,7 +969,7 @@ class Commands(Temp):
             self.main("job", "add", "too", "long", "-f", str(src))
             s2 = session("x", max_ctx=8)
             with mock.patch.object(cli, "prepare", lambda a: s2):
-                self.assertEqual(self.main("job", "run", "-m", "x", "-q")[0], 0)  # fails, does not block the queue
+                self.assertEqual(self.main("job", "run", "-m", "x", "-q")[0], 1)  # report failure without blocking subsequent jobs
             self.assertIn("failed", self.main("job", "list")[1])
             self.assertFalse((home / "jobs" / "run.lock").exists())
             self.assertEqual(self.main("job", "add", "t", "-o", str(home / "nope" / "a.md"))[0], 2)
@@ -981,7 +1010,7 @@ class Commands(Temp):
             except StopIteration:
                 raise EOFError from None
         with mock.patch("builtins.input", ask), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = cli.chat_loop(sess, args("chat", "-m", "x", *(["-v"] if verbose else [])))
+            rc = cli.chat_loop(sess, args("-m", "x", *(["-v"] if verbose else [])))
         return rc, out.getvalue(), err.getvalue()
 
     def test_chat_turns(self):
@@ -999,7 +1028,7 @@ class Commands(Temp):
     def test_chat_keeps_tokens_the_text_cannot_reproduce(self):
         s = session("a\N{EURO SIGN}")  # cut in the middle of a character: the text ends in U+FFFD
         with mock.patch.object(s.eng, "update_cache", lambda: None), contextlib.redirect_stderr(io.StringIO()):
-            a = args("chat", "-m", "x", "-n", "2")
+            a = args("-m", "x", "-n", "2")
             it = iter(["q1", "q2", "/exit"])
             with mock.patch("builtins.input", lambda p: next(it)), contextlib.redirect_stdout(io.StringIO()):
                 cli.chat_loop(s, a)
@@ -1008,14 +1037,16 @@ class Commands(Temp):
 
     def test_chat_brief_screen(self):  # the default chat: ready + commands, one line under each answer, /stats, /new
         s = session("hi")
-        rc, out, err = self.chat(s, "q1", "/stats", "/new", "/help", "/thinking show", "/think off", "/nope", "q2", verbose=False)
+        rc, out, err = self.chat(s, "q1", "/stats", "/new", "/help", "/thinking show", "/thinking off", "/nope", "q2", verbose=False)
         self.assertEqual((rc, out), (0, "hi\nhi\n"))
         self.assertTrue(err.lstrip().startswith("ready"), err)
-        self.assertEqual(sum(ln.startswith("── ") for ln in err.splitlines()), 2, err)  # one footer per answer
+        self.assertEqual(sum(ln.startswith("[Stats]") for ln in err.splitlines()), 2, err)  # one footer per answer
         for w in ("% full", "status", "new chat", "/thinking show|hide", "shown", "thinking off", "/help lists"):
             self.assertIn(w, err)
         self.assertNotIn("settings:", err)
-        self.assertNotIn("[", err)  # not the long statistics line, no colour codes off a terminal
+        self.assertNotIn("\x1b[", err)  # no colour codes off a terminal
+        self.assertEqual(err.count("[Answer]"), 2)
+        self.assertIn("[You]", err)
 
     def test_chat_brief_errors_and_ctrl_c(self):
         s = session("hello")
@@ -1030,7 +1061,7 @@ class Commands(Temp):
             raise KeyboardInterrupt
         e2 = io.StringIO()
         with mock.patch("builtins.input", ask), contextlib.redirect_stderr(e2), contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(cli.chat_loop(session("x"), args("chat", "-m", "x")), 0)
+            self.assertEqual(cli.chat_loop(session("x"), args("-m", "x")), 0)
         self.assertEqual(e2.getvalue().count("Ctrl+C again to quit"), 1)
 
     def test_chat_survives_engine_errors(self):

@@ -1,9 +1,10 @@
-"""Command line: pockettitan doctor | pack | run | chat | serve  (docs/USAGE.md).
+"""Command line: pockettitan [doctor | pack | run | serve]  (docs/USAGE.md).
 
 Imports are lazy: --help and doctor need only the standard library. The OpenAI-compatible server is here too.
 """
 import argparse
 import contextlib
+import functools
 import ctypes
 import dataclasses
 import ipaddress
@@ -27,7 +28,7 @@ from pathlib import Path
 from pockettitan import agentapi
 from pockettitan import autoconfig as ac
 from pockettitan import chatui as ui
-from pockettitan import generate as g
+from pockettitan import generate as g, gguf_index
 from pockettitan.generate import UserError
 
 
@@ -52,8 +53,10 @@ def need_model(a):
     return a.model
 
 
+@gguf_index.loading()
 def prepare(a):
     """Check platform and model, choose settings, load -> Session."""
+    prepare.t0 = time.perf_counter()
     path, hw = need_model(a), g.probe_hw()
     pf = g.check_platform(hw)
     if pf["problems"]:
@@ -68,15 +71,14 @@ def prepare(a):
         raise UserError(f"no configuration fits: {why}\n  (free some memory, or set --vram-gb and --ram-gb yourself)")
     if why:
         eprint(f"warning: using your --vram-gb / --ram-gb although the planner finds no room: {why}")
-    brief_ = getattr(a, "cmd", None) == "chat" and not getattr(a, "verbose", False)  # the chat starts with 3 lines
+    brief_ = getattr(a, "cmd", None) is None and not getattr(a, "verbose", False)  # the chat starts with 3 lines
     if brief_:
         g.ENGINE_LOG = False
         if pf["status"] != "tested":
             eprint("warning:", *pf["notes"])
         st_ = ui.Style(sys.stderr)
-        eprint(st_.rule(title="PocketTitan"))
-        eprint(st_.row("model", m["id"]))
-        prepare.t0 = time.perf_counter()
+        title = "PocketTitan / " + m["id"]
+        eprint(st_.c(ui.BOLD + ui.CYAN, "PocketTitan") + (" / " if len(title) <= st_.width() else "\n") + m["id"])
         with ui.loading(st_):
             return g.load(m, st)
     if pf["status"] != "tested":
@@ -99,7 +101,7 @@ def stats_line(r):
     reused = f" ({r.reused_tokens} reused)" if r.reused_tokens else ""
     thought = ""
     if r.reasoning_tokens:
-        cut = {"tokens": ", cut by the thinking budget", "time": ", cut by --think-time",
+        cut = {"tokens": ", cut by the thinking budget", "time": ", cut by --thinking-time",
                "room": ", cut to leave room for the answer"}.get(r.think_cut, "")
         thought = f" ({r.reasoning_tokens} thinking{cut})"
     total = r.ttft_s + r.decode_s
@@ -193,6 +195,12 @@ def cmd_doctor(a):
             if not m["problems"] and pf["engine"]:
                 out["settings"], pl, mi, out["reason"] = g.configure(hw, m, pf["engine"], options(a), a.disk_test)
                 ok = ok and out["settings"] is not None
+                if m.get("gsq") and a.disk_test:
+                    try:
+                        out["disk"] = ac.probe_disk(m["gsq"]["gguf"], 1 << 20, sample_mb=64)
+                    except (ValueError, OSError) as exc:
+                        out["disk_error"] = str(exc)
+                        ok = False
         except UserError as e:
             out["reason"], ok = str(e), False
     out["ok"] = ok
@@ -220,7 +228,14 @@ def cmd_doctor(a):
             print("  PROBLEM:", p)
         if om["unpacked"]:
             print(f"  TO DO: {om['unpacked']}")
-    if pl and mi:
+    if "disk" in out:
+        print(f"disk      {out['disk']['gbps']:.2f} GB/s (random reads from main GGUF)")
+    if "disk_error" in out:
+        print("  PROBLEM: disk test failed:", out["disk_error"])
+    if pl and mi and (out["settings"] or {}).get("gsq"):
+        print(f"memory    GSQ skeleton {mi['resident_gb']} GB + KV cache {mi['kv_gb']} GB "
+              f"+ expert cache {pl['ram_gb']} GB")
+    elif pl and mi:
         print("\n-- automatic plan " + "-" * 60)
         ac.report(hw, mi, pl)
         print("-" * 78)
@@ -392,6 +407,7 @@ def cmd_job(a):
     if not lock.acquire():
         raise UserError(f"another `job run` or server is working on the queue (if not, delete {lock.p})")
     try:
+        failed = False
         J.requeue_running(d)
         todo = [j for j in J.load_all(d) if j["status"] == "queued"]
         sess = prepare(a)
@@ -411,13 +427,14 @@ def cmd_job(a):
                         return 130
                 except KeyboardInterrupt:
                     return 130
+                failed = failed or j["status"] == "failed"
                 eprint(f"job {j['id']} {j['status']}" + (f" in {j['minutes']} min -> {j['out']}" if j["status"] == "done"
                                                           else f": {j.get('error')}"))
         finally:
             sess.close()
     finally:
         lock.release()
-    return 0
+    return 1 if failed else 0
 
 
 def cmd_mcp(a):
@@ -428,86 +445,55 @@ def cmd_mcp(a):
 
 
 def cmd_chat(a):
-    sess = prepare(a)
-    try:
-        return chat_loop(sess, a)
-    finally:
-        sess.close()
-
-
-def chat_loop(sess, a):
-    first = [dict(role="system", content=a.system)] if a.system else []
-    msgs, history = list(first), None  # history: the conversation as token ids
-    level = a.think  # the think level `history` was built with
-    if not getattr(a, "verbose", False):
-        return chat_brief(sess, a)
-    eprint("Commands: /think off|low|high|max|model, /reset (new conversation), /exit. Ctrl-C stops an answer.")
-    while True:
-        try:
-            line = input("\n> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            eprint()
-            return 0
-        if not line:
-            continue
-        if line in ("/exit", "/quit"):
-            return 0
-        if line in ("/reset", "/new"):
-            msgs, history = list(first), None
-            eprint("new conversation")
-            continue
-        if line.split()[0] == "/think":
-            arg = line.split()[1:]
-            if len(arg) == 1 and arg[0] in g.THINK_LEVELS:
-                a.think = arg[0]
-                eprint(f"thinking: {a.think} (the conversation continues; the prompt is read again)")
-            else:
-                eprint(f"thinking is {a.think}; use /think {'|'.join(g.THINK_LEVELS)}")
-            continue
-        if line.startswith("/"):
-            eprint("unknown command (/think, /reset, /exit)")
-            continue
-        msgs.append(dict(role="user", content=line))
-        try:
-            if history and sess.think_kwargs(level) != sess.think_kwargs(a.think):
-                history = None  # the level sits in the prompt's header: the prompt is rebuilt (and re-read)
-            ids = sess.next_turn(history, line, a.think) if history else None
-            if ids:
-                try:
-                    sess.room(len(ids), a.max_tokens)
-                except g.ContextOverflow:
-                    ids = None  # the kept thinking fills the context: rebuild from the messages (the template trims it)
-            ids = ids or sess.encode(msgs, a.think)
-            level = a.think
-            text, thought, res = generate(sess, ids, a, not a.quiet)
-        except UserError as e:
-            msgs.pop()
-            eprint(f"error: {e}; /reset starts a new conversation")
-            continue
-        except Exception as e:  # noqa: BLE001  the session resets the engine before the next answer
-            msgs.pop()
-            debug()
-            eprint(f"\nerror: {g.brief(e)}; the question was dropped, you can ask again")
-            continue
-        if text or thought:
-            msgs.append(dict(role="assistant", content=text, **({"reasoning_content": thought} if thought else {})))
-            history = ids + res.ids
-            if sess.think_ids and res.reasoning_tokens and res.reasoning_s is None:
-                history = None  # stopped inside the thinking: the next prompt is rebuilt from the messages
+    interactive = sys.stdin.isatty() and sys.stderr.isatty()
+    if not a.model and interactive:
+        local = Path.home() / "models" / "Qwen4-35B-A3B-GSQ"
+        if (local / "gsq.json").is_file():
+            a.model = str(local)
         else:
-            msgs.pop()
-        if not a.quiet:
-            eprint(stats_line(res))
+            raise UserError(f"No model found at {local}. Use pockettitan --model PATH "
+                            "or follow docs/MAC_QUICKSTART.md to set up the model.")
+    path = Path(need_model(a)).expanduser()
+    a.model = str(path)
+    tools = interactive and not a.offline and (path / "gsq.json").is_file()
+    if not tools and (a.folder or a.anticipate or a.search_provider):
+        raise UserError("Tools require an interactive Qwen4 GSQ session without --offline.")
+    workspace = None
+    if tools:
+        from pockettitan.local_files import Workspace
+        a.search_provider = a.search_provider or "bing"
+        root = Path(a.folder).expanduser() if a.folder else Path(
+            os.environ.get("POCKETTITAN_HOME") or Path.home() / ".pockettitan") / "files"
+        if not a.folder:
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        workspace = Workspace(root)
+        os.environ["POCKETTITAN_LIVE_TEXT"] = "0"
+        os.environ["POCKETTITAN_PROMPT_STORE"] = "0"
+    from pockettitan.chat_sessions import admission
+    with admission() as allowed:
+        if not allowed:
+            eprint("Chat cancelled. No model loaded.")
+            return 0
+        sess = prepare(a)
+        try:
+            return chat_loop(sess, a, workspace)
+        finally:
+            sess.close()
 
 
-def chat_brief(sess, a):
-    """The default terminal chat (pockettitan/chatui.py): a short header, one status line per wait, the answer, one
-    line under it, warnings only when something is wrong. `pockettitan chat -v` keeps the detailed one (chat_loop)."""
+def chat_loop(sess, a, workspace=None):
+    """Shared chat commands and display. Verbose mode adds engine statistics."""
     st = ui.Style(sys.stderr)
     first = [dict(role="system", content=a.system)] if a.system else []
+    if workspace is not None:
+        from pockettitan import standalone
+        standalone.markers(sess.tok)
+        web = standalone.WebState()
+        first = [dict(role="system", content=standalone.POLICY + ("\n" + a.system if a.system else ""))]
+    used = 0
     msgs, history = list(first), None  # history: the conversation as token ids
     level = a.think  # the think level `history` was built with
-    show = False  # /thinking show: print the thinking itself
+    show = not (a.hide_thinking or a.quiet)
     last, before, after = None, None, None  # the last answer and the engine counters around it (/stats)
     try:
         import readline  # noqa: F401  arrows and history in input() (libedit on macOS: the prompt stays plain)
@@ -517,12 +503,24 @@ def chat_brief(sess, a):
     eprint(st.row("ready", " · ".join(x for x in (f"in {time.perf_counter() - t0:.0f} s" if t0 else None,
                                                    f"uses {m:.1f} GB of memory" if m else None,
                                                    "/help for commands") if x)))
-    eprint(st.row("commands", ui.COMMANDS))
+    if workspace is not None:
+        eprint(st.row("tools", standalone.safe(str(workspace.root)) + " · file approval required", cut=False))
+        eprint(st.row("web", f"automatic search ({a.search_provider}) and HTTPS fetch", cut=False))
+    elif a.offline:
+        eprint(st.row("offline", "Web and file tools disabled"))
+    eprint(st.row("thinking", "off" if a.think == "off" else a.think + (" · shown" if show else " · hidden")))
+    eprint(st.row("commands", ui.COMMANDS if st.width() >= 55 else "/help · /exit"))
     eprint(st.rule())
+    warm = workspace is not None and a.anticipate
     armed = False  # Ctrl+C pressed once at the prompt: a second press quits
     while True:
         try:
-            line = ui.read_message("> ").strip()
+            prompt = st.section("You") + " "
+            if warm:
+                warm = False
+                line = ui.read_message(prompt, lambda: standalone.prime(sess, first, think_of(a))).strip()
+            else:
+                line = ui.read_message(prompt).strip()
             armed = False
         except EOFError:
             eprint()
@@ -541,31 +539,63 @@ def chat_brief(sess, a):
             return 0
         if cmd[0] in ("/new", "/reset"):
             msgs, history = list(first), None
+            if workspace is not None:
+                web = standalone.WebState()
+            last, before, after, used = None, None, None, 0
             eprint(st.row("new chat", "the conversation starts again"))
             continue
         if cmd[0] == "/stats":
-            eprint(ui.stats(sess, st, last, before, after, len(history or [])))
+            eprint(ui.stats(sess, st, last, before, after, used))
             continue
         if cmd[0] in ("/help", "/?"):
             eprint(ui.help_text(st))
             continue
-        if cmd[0] in ("/think", "/thinking"):
+        if cmd[0] == "/thinking":
             arg = cmd[1] if len(cmd) == 2 else None
             if arg in ("show", "hide"):
                 show = arg == "show"
-                eprint(st.row("thinking", "shown" if show else "hidden (only how long)"))
+                if show and a.think == "off":
+                    a.think = "low"
+                eprint(st.row("thinking", a.think + (" · shown" if show else " · hidden (only how long)")))
             elif arg in ("on", "off") or arg in g.THINK_LEVELS:
-                a.think = {"on": "model"}.get(arg, arg)
-                eprint(st.row("thinking", ("off" if a.think == "off" else "on")
+                a.think = {"on": "low"}.get(arg, arg)
+                eprint(st.row("thinking", a.think
                               + (" · the chat is read again on your next message" if history else "")))
             else:
-                eprint(st.row("thinking", f"is {'off' if a.think == 'off' else 'on'} · /thinking on|off|show|hide"))
+                eprint(st.row("thinking", f"is {a.think} · {'shown' if show else 'hidden'} · /help for commands"))
             continue
         if line.startswith("/"):
             eprint(st.row("unknown", f"{cmd[0]} · /help lists the commands"))
             continue
+        if workspace is not None:
+            trial = msgs + [dict(role="user", content=line)]
+            try:
+                res, history_ids, start, end = standalone.turn(
+                    sess, trial, workspace, think_of(a), sampling(a, sess.defaults),
+                    a.max_tokens, provider=a.search_provider, style=st, show=show, quiet=a.quiet,
+                    history=history if level == a.think else None, web=web)
+            except EOFError:
+                return 0
+            except KeyboardInterrupt:
+                eprint("\nInterrupted. Completed actions are retained.")
+                continue
+            except (UserError, ValueError, OSError, RuntimeError) as exc:
+                eprint(ui.error(st, standalone.safe(str(exc))))
+                continue
+            finally:
+                # A completed tool action survives cancellation of its follow-up answer.
+                if trial[-1]["role"] == "tool":
+                    msgs, history = trial, None
+                    last, before, after, used = None, None, None, len(getattr(sess, "fed", []))
+            history, level = history_ids, a.think
+            msgs, last, used, before, after = trial, res, len(history), start, end
+            if not a.quiet:
+                eprint(st.summary(ui.footer(sess, res, used)))
+                if a.verbose:
+                    eprint(stats_line(res))
+            continue
         msgs.append(dict(role="user", content=line))
-        swap0 = ui.swapouts()
+        swap0 = ui.swap_io()
         try:
             if history and sess.think_kwargs(level) != sess.think_kwargs(a.think):
                 history = None  # the level sits in the prompt's header: the prompt is rebuilt (and re-read)
@@ -582,7 +612,7 @@ def chat_brief(sess, a):
             after, last = ui.counters(sess), res
         except UserError as e:
             msgs.pop()
-            eprint(ui.error(st, f"{e} · /new starts a new chat"))
+            eprint(ui.error(st, f"{e} · /new or /reset starts a new chat"))
             continue
         except KeyboardInterrupt:  # the third Ctrl+C during an answer
             eprint()
@@ -590,7 +620,7 @@ def chat_brief(sess, a):
         except Exception as e:  # noqa: BLE001  the session resets the engine before the next answer
             msgs.pop()
             debug()
-            eprint(ui.error(st, f"{g.brief(e)} · the question was dropped, ask again or /new"))
+            eprint(f"error: {g.brief(e)}" if a.verbose else ui.error(st, f"{g.brief(e)} · the question was dropped, ask again or /new"))
             continue
         if text or thought:
             msgs.append(dict(role="assistant", content=text, **({"reasoning_content": thought} if thought else {})))
@@ -599,15 +629,17 @@ def chat_brief(sess, a):
                 history = None  # stopped inside the thinking: the next prompt is rebuilt from the messages
         else:
             msgs.pop()
+        used = len(history) if history else len(ids) + len(res.ids)
         if not a.quiet:
-            used = len(history) if history else len(ids) + len(res.ids)
             try:
-                warn = ui.warnings(sess, used, swap0, ui.swapouts(), getattr(ui.generate, "swap_said", False))
+                warn = ui.warnings(sess, used, swap0, ui.swap_io(), getattr(ui.generate, "swap_said", False))
             except KeyboardInterrupt:  # one more Ctrl+C just after the answer stopped: no reason to quit
                 warn = []
             for w in warn:
                 eprint(ui.warn_line(st, w))
-            eprint(st.rule(text=ui.footer(sess, res, used)))
+            eprint(st.summary(ui.footer(sess, res, used)))
+            if a.verbose:
+                eprint(stats_line(res))
 
 
 # --------------------------------------------------------------------------------------------------- server ----
@@ -1530,13 +1562,9 @@ def _ctx(s):
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog="pockettitan", description="Run Mixture-of-Experts models larger than memory.")
-    p.add_argument("--version", action="store_true", help="print the version and exit")
-    sub = p.add_subparsers(dest="cmd", metavar="COMMAND")
-
     model = argparse.ArgumentParser(add_help=False)
     model.add_argument("-m", "--model", default=os.environ.get("POCKETTITAN_MODEL"),
-                       help="model directory, MLX 4-bit format (default: $POCKETTITAN_MODEL)")
+                       help="Qwen4 GSQ or MLX model folder (default: $POCKETTITAN_MODEL)")
 
     eng = argparse.ArgumentParser(add_help=False)
     e = eng.add_argument_group("engine (default: chosen automatically for this machine)")
@@ -1548,9 +1576,8 @@ def build_parser():
     e.add_argument("--budget-gb", type=_pos(above=True), help="cap on RAM + VRAM used in total")
     e.add_argument("--ram-budget-gb", type=_pos(above=True), help="cap on RAM used in total")
     e.add_argument("--vram-budget-gb", type=_pos(above=True), help="cap on VRAM used in total")
-    e.add_argument("--max-ctx", type=_ctx, default=g.DEFAULT_CTX,
-                   help="context length in tokens, or auto (default %(default)s; serve: auto, the largest that takes "
-                        "<= 15%% of the memory, up to 64K)")
+    e.add_argument("--max-ctx", type=_ctx, default=g.AUTO_CTX,
+                   help="context length in tokens (default: auto, up to 16K on an 8 GB Mac with GSQ)")
     e.add_argument("--skip-tau", type=_pos(hi=1.0), help="skip on-disk experts with router weight below this (0 = off)")
     e.add_argument("--runahead", type=_pos(int, 0, 16), help="layers of runahead at a disk stall (0 = off)")
     e.add_argument("--sub-ranks", type=_pos(int, 0, 512), help="a skipped expert is replaced by a resident one of router rank <= this (E60; 32; 0 = off)")
@@ -1562,11 +1589,12 @@ def build_parser():
 
     thk = argparse.ArgumentParser(add_help=False)
     t = thk.add_argument_group("thinking (reasoning models: Qwen4, Qwen3.8; ignored by models that do not think)")
-    t.add_argument("--think", choices=g.THINK_LEVELS, default="model",
-                   help="how much the model thinks before answering: off, low, high, max, or model (its own default)")
-    t.add_argument("--think-budget", type=_pos(int, 1), metavar="TOKENS", help="close the thinking after this many tokens")
-    t.add_argument("--think-time", type=_pos(above=True), metavar="SECONDS",
-                   help="close the thinking after this many seconds (useful on slow machines)")
+    t.add_argument("--thinking", dest="think", type=lambda x: "low" if x == "on" else x,
+                   choices=(*g.THINK_LEVELS, "on"), default="low", help="reasoning level (default: low, on = low)")
+    t.add_argument("--thinking-budget", dest="think_budget", type=_pos(int, 1), metavar="TOKENS",
+                   help="close the thinking after this many tokens")
+    t.add_argument("--thinking-time", dest="think_time", type=_pos(above=True), metavar="SECONDS",
+                   help="close the thinking after this many seconds")
     t.add_argument("--hide-thinking", action="store_true", help="run/chat: do not print the thinking, only a counter")
 
     samp = argparse.ArgumentParser(add_help=False)
@@ -1582,8 +1610,21 @@ def build_parser():
 
     text = argparse.ArgumentParser(add_help=False)
     text.add_argument("--system", help="system prompt")
-    text.add_argument("-n", "--max-tokens", type=_pos(int, 1), help="default: until the model stops or the context is full")
+    text.add_argument("-n", "--max-tokens", type=_pos(int, 1), help="default: until stop or full context")
 
+    p = argparse.ArgumentParser(prog="pockettitan", parents=[model, text, eng, thk, samp, quiet],
+                                allow_abbrev=False, usage="pockettitan [options] [COMMAND ...]",
+                                description="Run pockettitan to chat. Use pockettitan --offline to disable tools "
+                                            "or pockettitan --folder . to work in the current folder.")
+    p.add_argument("--version", action="store_true", help="print the version and exit")
+    p.add_argument("--folder", metavar="FOLDER", help="folder for approved file operations (default: ~/.pockettitan/files)")
+    p.add_argument("--offline", action="store_true", help="disable all chat tools, including network access")
+    p.add_argument("--anticipate", action="store_true",
+                   help="experimental: read fixed instructions while you type (can change output)")
+    p.add_argument("--search-provider", choices=("bing", "duckduckgo"), help="web search service (default: bing)")
+    p.set_defaults(fn=cmd_chat)
+    sub = p.add_subparsers(dest="cmd", metavar="COMMAND",
+                           parser_class=functools.partial(argparse.ArgumentParser, allow_abbrev=False))
     d = sub.add_parser("doctor", parents=[model, eng], help="check hardware and model, show the chosen settings")
     d.add_argument("--disk-test", action="store_true", help="measure the disk now (reads 64 MB)")
     d.add_argument("--json", action="store_true")
@@ -1607,14 +1648,12 @@ def build_parser():
     mc.add_argument("--url", default="http://127.0.0.1:8000", help="the server (default %(default)s)")
     mc.add_argument("--api-key", dest="api_key", help="its API key (or POCKETTITAN_API_KEY)")
     mc.set_defaults(fn=cmd_mcp)
-    c = sub.add_parser("chat", parents=[model, text, eng, thk, samp, quiet], help="interactive conversation")
-    c.set_defaults(fn=cmd_chat)
     v = sub.add_parser("serve", parents=[model, eng, thk, samp, quiet], help="OpenAI-compatible HTTP server")
     v.add_argument("--host", default="127.0.0.1", help="address to listen on (default %(default)s: this machine only)")
     v.add_argument("--port", type=_pos(int, 0, 65535), default=8000, help="default %(default)s")
     v.add_argument("--api-key", dest="api_key", help="require this key from clients (or set POCKETTITAN_API_KEY): for "
                    "serving another machine of yours, e.g. --host 0.0.0.0 --api-key <secret>")
-    v.set_defaults(fn=cmd_serve, max_ctx=g.AUTO_CTX)
+    v.set_defaults(fn=cmd_serve)
     mo = sub.add_parser("monitor", help="dashboard that follows whichever model is running (chat, server, benchmarks)")
     mo.add_argument("--host", default="127.0.0.1")
     mo.add_argument("--port", type=_pos(int, 0, 65535), default=8765, help="default %(default)s")
@@ -1627,7 +1666,10 @@ def main(argv=None):
         with contextlib.suppress(AttributeError, ValueError, OSError):
             f.reconfigure(encoding="utf-8", errors="replace")
     p = build_parser()
-    a = p.parse_args(argv)
+    words = sys.argv[1:] if argv is None else list(argv)
+    if words[:1] == ["chat"]:
+        p.error("Start with pockettitan alone. Use pockettitan --folder PATH to choose a folder.")
+    a = p.parse_args(words)
     if a.version:
         from importlib.metadata import PackageNotFoundError, version
         try:
@@ -1635,9 +1677,17 @@ def main(argv=None):
         except PackageNotFoundError:
             print("pockettitan (not installed)")
         return 0
-    if not a.cmd:
-        p.print_help()
-        return 2
+    if a.cmd and words[0] != a.cmd:
+        p.error("Place the command before its options.")
+    if argv is None and sys.platform == "darwin" and a.cmd in (None, "run", "serve", "doctor", "job"):
+        # An editable installation may live in a lightweight Python outside the project environment.
+        from importlib.util import find_spec
+        root = Path(__file__).resolve().parents[1]
+        env = root / ".venv"
+        python = env / "bin" / "python"
+        if (find_spec("mlx") is None and (root / "pyproject.toml").is_file()
+                and python.is_file() and Path(sys.prefix).resolve() != env.resolve()):
+            os.execv(str(python), [str(python), "-I", "-m", "pockettitan.cli", *words])
     if getattr(a, "budget_gb", None) and (a.ram_budget_gb or a.vram_budget_gb):
         p.error("--budget-gb excludes --ram-budget-gb and --vram-budget-gb")
     try:

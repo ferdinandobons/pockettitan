@@ -17,6 +17,7 @@ import mlx.nn as nn
 from pockettitan import gguf_kernels as gk
 
 _EXP = re.compile(r"^blk\.(\d+)\.ffn_(gate|up|down)_exps\.weight$")
+SINGLE_JOIN = os.environ.get("PT_SINGLE_JOIN") == "1"
 
 
 class MultiFuture:
@@ -25,12 +26,55 @@ class MultiFuture:
     def __init__(self, futs, again=None):
         self.futs, self.again = futs, again  # again(j, now=False): queue part j once more (now: as a demand read)
 
+    def _again(self, j, *a):
+        f = self.again(j, *a)
+        buf = getattr(self.futs[j], "buf", None)  # B1: the new part holds the read's buffer as the old one did
+        if buf is not None:
+            f.buf = buf
+        return f
+
+    def _settle_all(self):
+        """Until every part has ended (B1: a failed part must not let the caller free the buffer while another part
+        still writes into it)."""
+        from concurrent.futures import CancelledError
+        for f in self.futs:
+            try:
+                f.exception()
+            except CancelledError:
+                pass
+
+    def _single_join(self):
+        """Join each writer once. Preserve the first failure in part order, even on cancellation."""
+        from concurrent.futures import CancelledError
+        first = None
+        for f in self.futs:
+            try:
+                error = f.exception()
+            except CancelledError:
+                error = CancelledError()
+            # The other parts can still be writing to the same buffer after a failure.
+            if first is None:
+                first = error
+        return first
+
     def result(self):
+        if SINGLE_JOIN:
+            error = self._single_join()
+            if error is not None:
+                raise error
+            return
+        self._settle_all()
         for f in self.futs:
             f.result()
 
     def exception(self):
+        if SINGLE_JOIN:
+            return self._single_join()
+        self._settle_all()
+        from concurrent.futures import CancelledError
         for f in self.futs:
+            if f.cancelled():
+                return CancelledError()
             e = f.exception()
             if e is not None:
                 return e
@@ -50,7 +94,7 @@ class MultiFuture:
                 if j and self.again is None:
                     raise RuntimeError("read cancelled in part")
                 for i in range(j):
-                    self.futs[i] = self.again(i)
+                    self.futs[i] = self._again(i)
                 return False
         return True
 
@@ -60,7 +104,7 @@ class MultiFuture:
         n = 0
         for j, f in enumerate(self.futs):
             if f.cancel():
-                self.futs[j] = self.again(j, True)
+                self.futs[j] = self._again(j, True)
                 n += 1
         return n
 
@@ -78,9 +122,9 @@ class MultiFuture:
 
 class GGUFExperts:
     def __init__(self, path, num_layers):
-        import gguf
+        from pockettitan import gguf_index
         self.path = str(path)
-        r = gguf.GGUFReader(self.path)
+        r = gguf_index.read(self.path)
         parts = {}
         for t in r.tensors:
             m = _EXP.match(t.name)
@@ -127,10 +171,12 @@ FUSE_GU = os.environ.get("PT_FUSE_GU", "0") == "1"  # C10: off until measured (A
 
 class GGUFExpert:
     """One expert's raw blocks in unified memory (views of the read buffer): x -> down(silu(gate x) * up x)."""
-    __slots__ = ("g", "u", "d", "p", "gu")
+    __slots__ = ("g", "u", "d", "p", "gu", "mv")
 
-    def __init__(self, buf, p):
+    def __init__(self, buf, p, packed_prefill=False):
         from pockettitan.fast_mlx import ZSlot
+        self.mv = (gk.extended_matvec if packed_prefill == 2 else
+                   gk.expert_matvec if packed_prefill else gk.matvec)
         a, o = (buf.a, buf.off) if isinstance(buf, ZSlot) else (mx.array(buf), 0)
         ng, nu, nd = p["gate"]["nb"], p["up"]["nb"], p["down"]["nb"]
         self.g, self.u, self.d, self.p = a[o:o + ng], a[o + ng:o + ng + nu], a[o + ng + nu:o + ng + nu + nd], p
@@ -139,13 +185,14 @@ class GGUFExpert:
         same = p["gate"]["kind"] == p["up"]["kind"] and p["gate"]["out"] == p["up"]["out"] and ng == nu
         self.gu = a[o:o + ng + nu] if same and FUSE_GU else None
 
-    def __call__(self, x, gs=None, I=None):
+    def __call__(self, x, gs=None, I=None, *, extended=False):
         p = self.p
+        mv = gk.extended_matvec if extended else self.mv
         if self.gu is not None:
             n = p["gate"]["out"]
-            hu = gk.matvec(p["gate"]["kind"], self.gu, x, 2 * n)
+            hu = mv(p["gate"]["kind"], self.gu, x, 2 * n)
             h, u = hu[..., :n], hu[..., n:]
         else:
-            h = gk.matvec(p["gate"]["kind"], self.g, x, p["gate"]["out"])
-            u = gk.matvec(p["up"]["kind"], self.u, x, p["up"]["out"])
-        return gk.matvec(p["down"]["kind"], self.d, nn.silu(h) * u, p["down"]["out"]).astype(x.dtype)
+            h = mv(p["gate"]["kind"], self.g, x, p["gate"]["out"])
+            u = mv(p["up"]["kind"], self.u, x, p["up"]["out"])
+        return mv(p["down"]["kind"], self.d, nn.silu(h) * u, p["down"]["out"]).astype(x.dtype)

@@ -120,7 +120,7 @@
 </header>
 <div id="warn"></div>
 <main id="main" class="noeng">
-  <div class="card" id="empty"><b>No model running.</b> Start one (for example <code>python -m pockettitan chat</code>, a server or a benchmark) and this page attaches to it by itself.</div>
+  <div class="card" id="empty"><b>No model running.</b> Start one (for example <code>pockettitan</code>, a server or a benchmark) and this page attaches to it by itself.</div>
 
   <div class="card kpi eng" id="c-speed"><h2>Speed<button class="q" data-h="speed" type="button">?</button><span class="tag" id="speed-tag"></span></h2><div><span class="v" id="k-speed">–</span><span class="u">tokens/s</span></div><div class="s" id="k-speed-s"></div></div>
   <div class="card kpi eng" id="c-ready"><h2>Experts ready in memory<button class="q" data-h="g_mem" type="button">?</button><span class="tag" id="ready-tag"></span></h2><div><span class="v" id="k-ready">–</span><span class="u">%</span></div><div class="s" id="k-ready-s"></div></div>
@@ -252,7 +252,7 @@ const HELP = {
   h_prompt: "Prompt length in tokens, counting the whole conversation.",
   h_reused: "Conversation tokens read in an earlier request and reused without reading them again: the answer starts sooner.",
   h_tokens: "Tokens written in the answer.",
-  h_think: "Tokens the model spent **thinking** before the answer, and how long that took. **(cut)** means a thinking budget (--think-budget or --think-time) closed the thinking and the model answered.",
+  h_think: "Tokens the model spent **thinking** before the answer, and how long that took. **(cut)** means a thinking budget (--thinking-budget or --thinking-time) closed the thinking and the model answered.",
   h_speed: "Tokens written per second in this answer.",
   h_total: "Total time of the answer, from the moment the request reached the model to the last token (reading the prompt + writing).",
   h_end: "Why it stopped: done, length limit, cancelled, or error.",

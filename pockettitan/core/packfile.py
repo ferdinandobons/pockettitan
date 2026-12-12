@@ -83,7 +83,7 @@ def pack(src, dst, log=print):
     from pathlib import Path
     from pockettitan.model_config import flatten_config
     src, dst = Path(src), Path(dst)
-    cfg = flatten_config(json.load(open(src / "config.json")))
+    cfg = flatten_config(json.loads((src / "config.json").read_text(encoding="utf-8")))
     lay = layout(cfg)
     where = places(cfg, lay)
     L, E, EB = lay["num_layers"], lay["num_experts"], lay["blob_bytes"]
@@ -96,5 +96,5 @@ def pack(src, dst, log=print):
                 log(f"  {shard.name}: {len(names)}/{9 * L} expert tensors ({time.time() - t0:.0f}s)")
     if len(names) != 9 * L:
         raise ValueError(f"{src}: found {len(names)} expert tensors, expected {9 * L} (incomplete checkpoint?)")
-    json.dump(lay, open(dst.with_suffix(".json"), "w"), indent=1)
+    dst.with_suffix(".json").write_text(json.dumps(lay, indent=1), encoding="utf-8")
     return lay

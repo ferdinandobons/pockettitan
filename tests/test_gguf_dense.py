@@ -1,6 +1,7 @@
 """C1 repacking (pockettitan/gguf_dense.py): Q8_0 / Q4_K / Q5_K raw blocks -> MLX affine (group 32) must dequantize to
 gguf-py's values exactly; the value-head permutation as llama.cpp's."""
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -27,6 +28,24 @@ def random_rows(kind, rows, cols, seed=0):
 
 @unittest.skipIf(gd is None, "needs MLX and gguf-py")
 class Repack(unittest.TestCase):
+    def test_promote_affine(self):
+        x = mx.random.normal((3, 512), key=mx.random.key(42))
+        for kind in BB:
+            with self.subTest(kind=kind), patch.object(gd, "_AFF_REPLACE", True), patch.dict(
+                gd._AFF, left=2**20, used=0, order="first"
+            ):
+                raw = random_rows(kind, 8, 512)
+                linear = gd._linear_from(None, raw, kind)
+                with patch.dict(gd._AFF, left=0):
+                    reference = np.array(linear(x)).view(np.uint32)
+                needed = gd._aff_bytes(linear)
+                for _ in range(2):
+                    np.testing.assert_array_equal(np.array(linear(x)).view(np.uint32), reference)
+                    self.assertEqual(gd._AFF["used"], needed)
+                self.assertEqual(linear.scales.dtype, mx.float32)
+                self.assertNotIn("sc", linear)
+                self.assertNotIn("m", linear)
+
     def test_exact(self):
         for kind in BB:
             rows, cols = 8, 512

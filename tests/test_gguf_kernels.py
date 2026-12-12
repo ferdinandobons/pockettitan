@@ -54,6 +54,50 @@ class Matvec(unittest.TestCase):
         y = np.array(gk.matvec("IQ2_S", mx.array(raw.reshape(-1)), mx.array(x), 64))
         np.testing.assert_allclose(y, x @ W.T, rtol=1e-4, atol=1e-4)
 
+    def test_packed_prompt_exact(self):
+        for kind in ("IQ3_XXS", "IQ3_S", "IQ2_S", "IQ2_XS", "IQ2_XXS"):
+            for n, rows, cols in [(1, 512, 2048), (15, 512, 2048), (16, 512, 2048),
+                                  (17, 7, 512), (27, 2048, 512), (129, 1024, 2048)]:
+                with self.subTest(kind=kind, n=n):
+                    w = mx.array(random_blocks(kind, rows, cols // 256, seed=n).reshape(-1))
+                    x = mx.random.normal((n, cols), key=mx.random.key(n))
+                    if cols == 2048:
+                        x = x.astype(mx.bfloat16)
+                    ref = gk.matvec(kind, w, x, rows)
+                    count = gk.PACKED_CALLS
+                    y = gk.expert_matvec(kind, w, x, rows)
+                    extra = kind in ("IQ2_XS", "IQ2_XXS")
+                    self.assertEqual(gk.PACKED_CALLS - count, int(n >= 16 and not extra))
+                    np.testing.assert_array_equal(np.array(y).view(np.uint32), np.array(ref).view(np.uint32))
+                    before = gk.EXTENDED_CALLS
+                    z = gk.extended_matvec(kind, w, x, rows)
+                    self.assertEqual(gk.EXTENDED_CALLS - before, int(n >= 16 and extra))
+                    np.testing.assert_array_equal(np.array(z).view(np.uint32), np.array(ref).view(np.uint32))
+
+    def test_packed_full_expert(self):
+        from unittest.mock import patch
+        from pockettitan import gguf_experts as ge
+
+        for fused in (False, True):
+            with patch.object(ge, "FUSE_GU", fused):
+                parts, blobs = {}, []
+                for key, kind, rows, cols in (("gate", "IQ2_S", 512, 2048), ("up", "IQ2_S", 512, 2048),
+                                               ("down", "IQ3_S", 2048, 512)):
+                    raw = random_blocks(kind, rows, cols // 256, seed=len(blobs))
+                    parts[key] = dict(kind=kind, nb=raw.size, out=rows)
+                    blobs.append(raw.reshape(-1))
+                expert = ge.GGUFExpert(np.concatenate(blobs), parts)
+                packed = ge.GGUFExpert(np.concatenate(blobs), parts, packed_prefill=True)
+                for n in (15, 16, 17, 18, 19, 128, 129):
+                    with self.subTest(fused=fused, n=n):
+                        x = mx.random.normal((n, 2048), key=mx.random.key(n)).astype(mx.bfloat16)
+                        ref = expert(x)
+                        before = gk.PACKED_CALLS
+                        y = packed(x)
+                        expected = (2 if fused else 3) if n >= 16 else 0
+                        self.assertEqual(gk.PACKED_CALLS - before, expected)
+                        np.testing.assert_array_equal(np.array(y.view(mx.uint16)), np.array(ref.view(mx.uint16)))
+
     def test_slots(self):  # C8a: experts stacked in one buffer, the slot of each vector read on the GPU
         rows, cols, pad, part_off, n_slots = 64, 512, 48, 32, 5
         for kind in ("IQ2_S", "IQ3_XXS", "IQ1_M"):

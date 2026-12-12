@@ -3,7 +3,27 @@
 PocketTitan is not a general engine with a small-memory mode. It is built around one machine, an 8 GB Apple Silicon
 Mac, and one model, Qwen4-35B. Every part was measured on that Mac first, then designed to fit what the hardware can do.
 
-This page lists what is inside and how we check it.
+## Long-document tests
+
+On 12 December 2026 we tested two documents on one MacBook Air M2 with 8 GB, the internal SSD and Codex open. Each document ran in four fresh processes in the order ordinary, optimized, optimized, ordinary. The table shows the mean of each pair. The model was loaded before timing began. The first token ends the reading phase.
+
+| Document | Time to first token | Peak process memory while reading | Time through 256 tokens |
+|---|---:|---:|---:|
+| Code, 14,045 tokens | 401 → 269 s | 4.94 → 4.52 GiB | 473 → 340 s |
+| Italian report, 14,053 tokens | 402 → 267 s | 5.09 → 4.42 GiB | 469 → 332 s |
+
+**What changed.** The experimental path computes several rows and input vectors together in Metal across five IQ formats. Before the first large block, it reduces the expert cache from 1,500 to 750 MB, keeping first-layer experts available. It restores the normal limit after processing each large block. Evicted experts are read again when needed. This combines established ideas in a configuration measured on a small unified-memory Mac.
+
+**What stayed the same.** Each document produced the same 256 greedy choices and identical raw scores at every step across all four runs. The test continued past an end token if necessary. This checks numerical agreement on those inputs. It does not evaluate factual accuracy.
+
+**Where the benefit stops.** On Italian prose, peak memory during the subsequent answer rose by about 30 MiB. System-wide pages moved to disk over the entire run fell by 80–82%. That counter includes other applications and excludes ordinary model reads. The weight files and their disk footprint stayed the same.
+
+**Follow-up questions.** In six separate two-turn sessions on code, all configurations reused 14,299 processed tokens. The next answer began in 3.51 s with ordinary settings and 3.40 s with the full experiment. Replacing the earlier question or editing a document can invalidate part of this state. Those cases may take much longer.
+
+**Experimental automatic selection.** Set `PT_AUTO_LONG=1` for the tested M2 Air with 8 GB and Qwen4 GSQ IQ3_XXS. It checks the hardware, tensor layout and calculations before accelerating fresh prompts of at least 14,000 tokens with 4,096-token chunks, a 16,384-token context and a 1.5 GB expert cache. Disk prefix boundaries, reused prompts and manual tuning can prevent activation. Leave the variable unset for standard operation.
+
+Across eight two-turn sessions (two series in opposite order, four runs per configuration), mean time to the first token fell from 390 to 269 seconds. The first request peaked at 4.50 GiB versus 4.95 GiB on average. All 384 token choices and scores matched in each session. The next answer began in 3.39 seconds versus 3.25 seconds, with a 55 MiB higher average peak. On one automatic follow-up macOS swapped out 4,952 pages, compared with zero in all four controls. This system-wide counter includes other applications. The feature remains opt-in.
+
 
 ## 1. We measured the Mac before we built for it
 
@@ -42,7 +62,7 @@ This page lists what is inside and how we check it.
 - Some parts are stored in the file in an order that differs from the Mac engine's; they are reordered on load, exactly.
 
 **Computing on the published file**
-- The model file is used exactly as IST-DASLab published it. Custom Metal GPU kernels compute directly on its compressed
+- The model file is used exactly as ISTA-DASLab published it. Custom Metal GPU kernels compute directly on its compressed
   blocks. Nothing is converted or re-compressed, so there is no extra quality loss.
 - Large tables that are used rarely (word embeddings and a 21 GB lookup table) stay on the SSD. Only the rows a token
   needs are read.
@@ -99,4 +119,14 @@ below come from our tests on its MLX 4-bit version):
 ## 5. What we do not claim
 
 - The techniques are known ones. What we add is the tuning to one machine and the measurement behind each choice.
-- All numbers are from one MacBook Air M2 with 8 GB. Other Macs may differ.
+- Mac figures come from one MacBook Air M2 with 8 GB. The llama.cpp reference ran on a PC. These results compare answer quality across engines. They cannot establish a relative speed advantage.
+
+## Standalone agent design
+
+The CLI loads the existing inference session once. Interactive Qwen4 GSQ uses a compact tool instruction with a 120-token shared prefix at low reasoning effort. It loads no separate classifier. Use `--offline` to omit the tools. Tool data is capped at 768 tokens per result. Automatic page access is limited to URLs supplied by the user or recorded from structured search results. The client checks the DNS answers on every hop and connects directly to a checked address with TLS hostname verification. Approving a local read blocks network tools until a new chat.
+
+The design draws on [DwarfStar's in-process agent](https://github.com/antirez/ds4#native-coding-agent), [Colibri's API and tool support](https://github.com/JustVugg/colibri/blob/main/docs/api.md#tool-calling-support) and [Strata's agent permissions](https://github.com/Niko1221/Strata/blob/main/docs/SAFETY.md). PocketTitan keeps terminal execution separate from HTTP tool-call parsing. The local path requires complete native tool delimiters, a normal stop and per-operation approval for local files. The service returns calls to external clients for them to execute.
+
+## Language coverage
+
+Use English prose as the primary language benchmark, with code, Italian and other languages as separate checks. Code throughput cannot establish natural-language quality. Keep inference settings identical across languages. Tokenizer round trips verify the input path only. Answer correctness and speed require separate model runs.

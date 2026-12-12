@@ -31,6 +31,24 @@ def boundary(ids, turn_id, min_tokens=MIN_TOKENS):
     return b if min_tokens <= b < len(ids) - 1 else None
 
 
+def system_block(ids, turn_id, header, ending, user_start, chunk):
+    """Whole prefill chunks in Qwen4's second system message, after its short built-in header."""
+    if (turn_id is None or not ids or ids[0] != turn_id or not header or not ending or not user_start
+            or chunk <= 0):
+        return None
+    try:
+        start = ids.index(turn_id, 1)
+        end = ids.index(turn_id, start + 1)
+    except ValueError:
+        return None
+    pos = (end // chunk) * chunk
+    if (start >= MIN_TOKENS or pos < MIN_TOKENS or ids[:len(header)] != header
+            or ids[start:start + len(header)] != header or ids[end:end + len(user_start)] != user_start
+            or ids[start-len(ending):start] != ending or ids[end-len(ending):end] != ending):
+        return None
+    return pos
+
+
 class PromptStore:
     def __init__(self, root, tag, keep=KEEP, spare_gb=DISK_SPARE_GB):
         self.root, self.tag, self.keep, self.spare_gb = Path(root), tag, keep, spare_gb

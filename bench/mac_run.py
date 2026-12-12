@@ -10,6 +10,7 @@ Every run appends one JSON line to results/mac_runs.jsonl and prints it; send th
 """
 import argparse
 import json
+import os
 import math
 import platform
 import resource
@@ -149,6 +150,7 @@ def main():
     p.add_argument("--gguf", help="routed experts from this GGUF file (M4: only the DASLab experts)")
     p.add_argument("--soak", type=float, help="speed: one continuous decode of this many seconds (goal: >= 600), "
                    "tok/s per 60 s window, thermal drift, swap-outs (vm_stat)")
+    p.add_argument("--matched", action="store_true", help="record same-token checkpoints for timed text runs")
     p.add_argument("--soak_text", help="soak: decode this file's tokens one by one (teacher forcing; the first 64 are "
                    "the prompt) instead of greedy picks: the same sequence for every model")
     p.add_argument("--ngram_gguf", help="the n-gram rows from DASLab's n-gram GGUF (Q8_0)")
@@ -157,6 +159,8 @@ def main():
     p.add_argument("--gpu_util", action="store_true",
                    help="sample the GPU's Device Utilization %% (ioreg, system-wide) during the decode -> gpu_idle_pct")
     a = p.parse_args()
+    if a.matched and not (a.what == "speed" and a.soak and a.soak > 0 and a.soak_text):
+        p.error("--matched requires speed, positive --soak and --soak_text")
     gpu = GpuUtil() if a.gpu_util and a.what == "speed" else None  # started before MLX: a small child process
 
     import mlx.core as mx
@@ -206,7 +210,10 @@ def main():
                cache_gb=a.cache_gb, slabs=a.slabs, partial_guess=a.partial_guess, keep_warm=a.keep_warm, skip_tau=a.skip_tau, sub_ranks=a.sub_ranks, plane_theta=a.plane_theta, look=a.look,
                preload=not a.no_preload, load_s=round(load_s, 1),
                resident_gb=round(eng.resident_gb, 2), cached_experts=len(eng.cache),
-               cache_real_gb=round(sum(eng._slot_bytes(k) for k in eng.cache) / 1e9, 3))
+               cache_real_gb=round(sum(eng._slot_bytes(k) for k in eng.cache) / 1e9, 3),
+               env={k: os.environ.get(k) for k in ("PT_SPEC_OUT", "PT_ALLOC_GB", "PT_CLEAR_CHUNK", "PT_DROP_LOGITS", "PT_AFFINE_CACHE_MB",
+                    "PT_AFFINE_REPLACE", "PT_EARLY_SHARED", "PT_SLICE_ROUTER", "PT_OVERLAP_GRAPH",
+                    "PT_SLOT_DISTANCE", "PT_ROTATE_SLOTS", "PT_PREFETCH_HISTORY", "PT_SINGLE_JOIN", "PT_PACKED_PREFILL", "PT_EVAL_CONV", "PT_WIRED_EXTRA_GB", "MLX_MAX_OPS_PER_BUFFER", "MLX_MAX_MB_PER_BUFFER", "MLX_METAL_FAST_SYNCH", "PT_BUSY_PCORE")})
     if a.trace:
         eng.trace, eng.rtrace = [], []
         eng.file.events = []  # C3: every part read (enqueue, start, end, bytes, offset, class)
@@ -249,6 +256,11 @@ def main():
         g["decode_window"] = [tw + g["ttft_s"], time.time()]  # read by --gpu_util below
         sw1 = swapouts()
         res["mem_end"] = memstat()
+        if a.matched:
+            from bench.mac_matched import checkpoints
+            res["matched"] = checkpoints(tids, marks)
+            offset = time.time() - time.perf_counter()
+            res["marked_interval"] = [offset + marks[0][0], offset + marks[-1][0]]
         from pockettitan import gguf_dense
         res["gguf_nocache"] = gguf_dense.NOCACHE  # M-NC; the experts are always read with F_NOCACHE (BlobFile direct)
         if not marks:  # stop_s shorter than one token
@@ -322,6 +334,8 @@ def main():
     else:
         d = {k: eng.stats[k] - s0.get(k, 0) for k in eng.stats}
         d["bytes_read"] = eng.file.bytes_read - b0
+    res["prefetch_history"] = {k: v for k, v in d.items() if k.startswith("prefetch_history_")}
+    res["experimental_calls"] = {k: d.get(k, 0) for k in ("overlap_graph_experts", "early_shared_calls", "slice_router_calls")}
     n = max(1, d["tokens"])
     u = max(1, d["uses"])
     if eng.prof:  # C10: per decode token = per 40 layer calls (the profile counts every T=1 decode call)
@@ -331,8 +345,13 @@ def main():
     res["slab_overflow_per_token"] = round(d.get("slab_overflow", 0) / n, 3)
     res["slot_bigger_per_token"] = round(d.get("slot_bigger", 0) / n, 2)
     res.update(spec_made_per_token=round(d.get("spec_made", 0) / n, 2), spec_used_per_token=round(d.get("spec_used", 0) / n, 2),
+               slot_distance_drops=d.get("slot_distance_drops", 0), slot_rotated=d.get("slot_rotated", 0),
                slot_new_per_token=round(d.get("slot_new", 0) / n, 2), slot_reused_per_token=round(d.get("slot_reused", 0) / n, 2),
-               slot_new_ms_per_token=round(1e3 * d.get("slot_new_s", 0.0) / n, 2))
+               slot_new_ms_per_token=round(1e3 * d.get("slot_new_s", 0.0) / n, 2),
+               spec_res_missed_per_token=round(d.get("spec_res_missed", 0) / n, 2),
+               routed_nonres_per_token=round(d.get("routed_nonres", 0) / n, 2))
+    if getattr(eng, "spec_layer", None):  # C11, per layer over the whole run: speculated, used, resident not speculated,
+        res["spec_layer"] = {i: v for i, v in sorted(eng.spec_layer.items())}  # routed not resident
     res.update(ssd_mb_per_token=round(d["bytes_read"] / 1e6 / n, 1), io_wait_ms_per_token=round(1e3 * d["io_wait_s"] / n, 1),
                gpu_wait_ms_per_token=round(1e3 * d["gpu_wait_s"] / n, 1), host_ms_per_token=round(1e3 * d["host_s"] / n, 1),
                hit_pct=round(100 * d["hitB"] / u, 1), prefetch_used_pct=round(100 * d["prefetch_used"] / u, 1),
@@ -420,6 +439,9 @@ def main():
         warm_thread.join(5)  # no eval of it running while the engine and the interpreter shut down
         res["keep_warm_evals"], res["warm_sleep_ms"] = warm_n[0], a.warm_sleep_ms  # 0 evals: the thread died
     eng.close()
+    res["wired_gb"] = getattr(eng, "wired_gb", None)  # F1
+    gd = sys.modules.get("pockettitan.gguf_dense")
+    res["affine_cache_mb"] = round(gd._AFF["used"] / 2**20, 1) if gd is not None else None  # D1
     line = json.dumps(res)
     print(line)
     out = ROOT / "results" / "mac_runs.jsonl"

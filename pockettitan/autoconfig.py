@@ -157,6 +157,9 @@ def probe_ram():
 def probe_gpu():
     """kind = cuda (backend cuda | rocm) | mps | none. Free VRAM from nvidia-smi (no CUDA context in this process) or, failing that,
     torch.cuda.mem_get_info (creates a context, allocates nothing else). Apple: unified memory, no VRAM pool."""
+    if SYS == "Darwin" and platform.machine() == "arm64":
+        return dict(kind="mps", name="Apple Silicon", free_gb=0.0, total_gb=0.0, count=1, source="platform",
+                    note="unified memory: GPU and CPU share the RAM pool; the CUDA engine does not run here")
     if shutil.which("nvidia-smi"):
         out = _run(["nvidia-smi", "--query-gpu=name,memory.free,memory.total", "--format=csv,noheader,nounits"])
         rows = [r.split(",") for r in out.strip().splitlines() if r.count(",") == 2]
@@ -177,9 +180,6 @@ def probe_gpu():
                         note="unified memory: GPU and CPU share the RAM pool; the CUDA engine does not run here")
     except ImportError:
         pass
-    if SYS == "Darwin" and platform.machine() == "arm64":
-        return dict(kind="mps", name="Apple Silicon", free_gb=0.0, total_gb=0.0, count=1, source="platform",
-                    note="unified memory: GPU and CPU share the RAM pool; the CUDA engine does not run here")
     return dict(kind="none", name="", free_gb=0.0, total_gb=0.0, count=0, source="none")
 
 
@@ -278,7 +278,7 @@ def _read_blobs(path, blob_bytes, idx, nt):
     nt = max(1, min(nt, len(idx)))
     bufs = [mmap.mmap(-1, blob_bytes) for _ in range(nt)]  # anonymous mmap: page-aligned (needed by direct I/O)
     addrs = [ctypes.addressof(ctypes.c_char.from_buffer(b)) for b in bufs]
-    handles = [_open_direct(path) for _ in range(nt)]
+    handles = []  # B9: each handle closed even when a later open or a read fails
 
     def worker(t):
         rd, got = handles[t][0], 0
@@ -286,19 +286,28 @@ def _read_blobs(path, blob_bytes, idx, nt):
             got += rd(addrs[t], blob_bytes, i * blob_bytes)
         return got
 
-    t0 = time.perf_counter()
-    with ThreadPoolExecutor(nt) as ex:
-        total = sum(ex.map(worker, range(nt)))
-    dt = time.perf_counter() - t0
-    direct = all(h[2] for h in handles)
-    for h in handles:
-        h[1]()
-    del addrs
-    for b in bufs:
-        try:
-            b.close()
-        except BufferError:  # a ctypes view still alive: the GC frees it
-            pass
+    try:
+        for _ in range(nt):
+            handles.append(_open_direct(path))
+        t0 = time.perf_counter()
+        with ThreadPoolExecutor(nt) as ex:
+            total = sum(ex.map(worker, range(nt)))
+        dt = time.perf_counter() - t0
+        direct = all(h[2] for h in handles)
+    finally:
+        for h in handles:
+            try:
+                h[1]()
+            except OSError:
+                pass
+        del addrs
+        for b in bufs:
+            try:
+                b.close()
+            except BufferError:  # a ctypes view still alive: the GC frees it
+                pass
+    if total < len(idx) * blob_bytes:  # a short sample would overstate the bandwidth
+        raise OSError(f"disk test: short read ({total} of {len(idx) * blob_bytes} bytes)")
     return total, dt, direct
 
 
@@ -372,13 +381,13 @@ def save_cache(c):
 def model_info(path):
     """Shape of the packed expert file (pockettitan/pack_pc.py) and an estimate of the resident (non-expert) part."""
     p = Path(path)
-    cfg = json.load(open(p / "config.json"))
+    cfg = json.loads((p / "config.json").read_text(encoding="utf-8"))
     from pockettitan.model_config import flatten_config
     cfg = flatten_config(cfg)
     k = cfg.get("num_experts_per_tok") or cfg.get("text_config", {}).get("num_experts_per_tok")
     lay_f = p / "experts_pc.json"
     if lay_f.exists():
-        lay = json.load(open(lay_f))
+        lay = json.loads(lay_f.read_text(encoding="utf-8"))
         L, E, EB = lay["num_layers"], lay["num_experts"], lay["blob_bytes"]
         packed = (p / "experts_pc.bin").exists()
     else:  # not packed yet: estimate from the config (4 bits + bf16 scale and bias per group)

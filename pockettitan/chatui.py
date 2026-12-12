@@ -1,4 +1,4 @@
-"""The terminal chat's screen (`pockettitan chat`): a header, one status line for every wait (loading, reading the
+"""The terminal chat's screen (`pockettitan`): a header, one status line for every wait (loading, reading the
 message, thinking), the answer, and one short line per answer; warnings only when something is wrong (the Mac swapping
 or hot, memory tight, the chat nearly full); /stats with a verdict first. Plain text when the stream is not a terminal
 (pipes, tests) or NO_COLOR is set. Only the standard library: stock macOS Terminal, any terminal with ANSI colours."""
@@ -16,7 +16,10 @@ DIM, RESET, BOLD, CYAN, YELLOW, RED = "\x1b[2m", "\x1b[0m", "\x1b[1m", "\x1b[36m
 SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 LABEL = 9  # the label column: "  label    value"
 WARN_FREE_PCT, WARN_CTX = 15, 0.85  # warn under this much free Mac memory, and above this share of the context
-SWAP_WARN_BYTES = 64 << 20  # memory moved to disk during one answer before the Mac is said to swap
+# During one answer, the swap warning shows only when the Mac slows down: when it reads memory back from the disk
+# (pages someone is using), or moves a lot of it there. Moving some idle memory out (common after a load) costs nothing.
+SWAP_IN_WARN = 32 << 20
+SWAP_OUT_WARN = 256 << 20
 SWAP_POLL_S = 2.0  # how often the answer's swap watch looks
 
 
@@ -36,6 +39,171 @@ def ansi_ok(stream):
         except Exception:  # noqa: BLE001
             return False
     return True
+
+
+def _link(s, start, final):
+    """Return (end, display), None for an incomplete link, or False for literal text."""
+    end = s.find("]", start + 1, start + 258)
+    if end < 0:
+        return None if not final and len(s) - start <= 257 and "\n" not in s[start:] else False
+    label = s[start+1:end]
+    if not label or "\n" in label or "[" in label:
+        return False
+    rest = s[end+1:end+10]
+    prefixes = ("(https://", "(http://")
+    if not rest.startswith(prefixes):
+        return None if not final and any(x.startswith(rest) for x in prefixes) else False
+    depth = 1
+    for i in range(end + 2, min(len(s), end + 771)):
+        c = s[i]
+        if c.isspace():
+            return False
+        depth += int(c == "(") - int(c == ")")
+        if depth:
+            continue
+        url = s[end+2:i]
+        from pockettitan.web_search import _result_url
+        if _result_url(url) != url:
+            return False
+        return i + 1, (label, url)
+    return None if not final and len(s) < end + 771 else False
+
+
+def terminal_link(label, url, color):
+    """Use a visible destination even when the terminal supports OSC 8."""
+    from urllib.parse import urlsplit
+    host = urlsplit(url).netloc
+    if color and os.environ.get("TERM_PROGRAM") in ("iTerm.app", "WezTerm", "vscode", "ghostty"):
+        name = label if label.lower().removeprefix("www.") == host.lower().removeprefix("www.") else f"{label} · {host}"
+        if not any(ord(c) < 32 or ord(c) in range(127, 160) for c in name):
+            return f"\x1b]8;;{url}\x1b\\{name}\x1b]8;;\x1b\\"
+    return url
+
+
+class AnswerWriter:
+    """Small streaming Markdown subset. Only defer ambiguous delimiters, never a line.
+    Reset styles on each write so cancellation cannot colour the prompt or a warning.
+    """
+    def __init__(self, enabled=True):
+        self.enabled = enabled and ansi_ok(sys.stdout)
+        self.terminal = enabled and (self.enabled or sys.stdout.isatty())
+        self.pending = self.prev = ""
+        self.warning = False
+        self.start = True
+        self.fence = self.code = self.bold = self.italic = self.heading = False
+
+    def write(self, text, final=False):
+        if not self.terminal:
+            if text:
+                print(text, end="", flush=True)
+            return
+        s, self.pending = self.pending + text, ""
+        out, active = [], ""
+
+        def put(value):
+            nonlocal active
+            style = (CYAN if self.code else
+                     (BOLD if self.heading or self.bold else "") + ("\x1b[3m" if self.italic else ""))
+            if self.enabled and active != style:
+                out.append((RESET if active else "") + style)
+                active = style
+            out.append(value)
+
+        i = 0
+        while i < len(s):
+            c = s[i]
+            if c == "[" and not (self.code or self.fence) and self.prev not in ("!", "\\"):
+                link = _link(s, i, final)
+                if link is None:
+                    break
+                if link:
+                    i, (label, url) = link
+                    put(terminal_link(label, url, self.enabled))
+                    self.prev = ")"
+                    self.start = False
+                    continue
+            if self.warning and c not in ("\ufe0e", "\ufe0f"):
+                if not c.isspace():
+                    put(" ")
+                self.warning = False
+            if c == "⚠" and not (self.code or self.fence):
+                self.warning = True
+            if c == "\n":
+                self.heading = self.bold = self.italic = self.code = False
+                self.start = True
+                put(c)
+            elif self.start and c in " \t":
+                put(c)
+            elif self.start and c == "`" and (s.startswith("```", i) or "```".startswith(s[i:])):
+                if len(s) - i < 3 and not final:
+                    break
+                if s.startswith("```", i):
+                    self.fence = not self.fence
+                    put("```")
+                    i += 2
+                else:
+                    put(s[i:])
+                    i = len(s) - 1
+                self.start = False
+            elif self.fence:
+                self.start = False
+                put(c)
+            elif c == "`":
+                if not self.enabled:
+                    put(c)
+                self.code = not self.code
+                self.start = False
+            elif self.code or not self.enabled:
+                self.start = False
+                put(c)
+            elif c == "\\":
+                if i + 1 == len(s) and not final:
+                    break
+                if s[i+1:i+2] in ("*", "`", "#", "\\"):
+                    i += 1
+                put(s[i])
+                self.start = False
+            elif self.start and c == "#":
+                j = i
+                while j < len(s) and j - i < 7 and s[j] == "#":
+                    j += 1
+                if j == len(s) and j - i <= 6 and not final:
+                    break
+                if j - i <= 6 and s[j:j+1] == " ":
+                    self.heading = True
+                    i = j
+                else:
+                    put(c)
+                self.start = False
+            elif c == "*" or (self.start and c == "-"):
+                n = 2 if s.startswith("**", i) else 1
+                if i + n == len(s) and not final:
+                    break
+                nxt = s[i+n:i+n+1]
+                closing = (self.bold if n == 2 else self.italic) and not self.prev.isspace()
+                if self.start and n == 1 and nxt == " ":
+                    put("•")
+                elif c == "*" and (closing or (nxt and not nxt.isspace() and nxt not in "*./"
+                                             and not self.prev.isalnum())):
+                    if n == 2:
+                        self.bold = not self.bold
+                    else:
+                        self.italic = not self.italic
+                else:
+                    put(s[i:i+n])
+                self.start = False
+                i += n - 1
+            else:
+                self.start = False
+                put(c)
+            self.prev = s[i]
+            i += 1
+        self.pending = s[i:]
+        if out:
+            print("".join(out) + (RESET if active else ""), end="", flush=True)
+
+    def finish(self):
+        self.write("", final=True)
 
 
 class Style:
@@ -63,11 +231,26 @@ class Style:
             value = fit(value, self.width() - len(lab))
         return self.c(colour or DIM, lab) + value
 
+    def section(self, name):
+        return self.c(DIM if name == "Thinking" else BOLD + CYAN, f"[{name}]")
+
+    def summary(self, text):
+        """Wrap between complete metrics, including on narrow terminals."""
+        line, rows = "[Stats]", []
+        for item in text.split(" · "):
+            sep = " " if line == "[Stats]" else " · "
+            if len(line + sep + item) > self.width():
+                rows.append(line)
+                line = item
+            else:
+                line += sep + item
+        return self.dim("\n".join(rows + [line]))
+
     def rule(self, text=None, title=None):
         """A thin line; with `text` in it (dim) or a bold `title`."""
         w = self.width()
         if title:
-            return self.dim("── ") + self.c(BOLD, title) + self.dim(" " + "─" * max(0, w - len(title) - 4))
+            return self.dim("── ") + self.c(BOLD + CYAN, title) + self.dim(" " + "─" * max(0, w - len(title) - 4))
         if text:
             text = fit(text, w - 6)
             return self.dim("── " + text + " " + "─" * max(0, w - len(text) - 4))
@@ -125,25 +308,43 @@ def free_pct():
         return None
 
 
-def swapouts():
-    """Bytes the machine has moved to disk since it started (a counter: the difference over an answer matters)."""
+def swap_io():
+    """(bytes read back from swap, bytes moved to swap) since the machine started, or None (counters: the difference
+    over an answer matters)."""
     try:
         if sys.platform == "darwin":
             out = _out(["vm_stat"])
-            m, ps = re.search(r"Swapouts:\s+(\d+)", out), re.search(r"page size of (\d+) bytes", out)
-            return int(m.group(1)) * (int(ps.group(1)) if ps else 16384) if m else None
+            i, o = re.search(r"Swapins:\s+(\d+)", out), re.search(r"Swapouts:\s+(\d+)", out)
+            ps = re.search(r"page size of (\d+) bytes", out)
+            ps = int(ps.group(1)) if ps else 16384
+            return (int(i.group(1)) * ps, int(o.group(1)) * ps) if i and o else None
         import psutil
-        return psutil.swap_memory().sout
+        sm = psutil.swap_memory()
+        return sm.sin, sm.sout
     except Exception:  # noqa: BLE001
         return None
 
 
+def swap_slow(a, b):
+    """The swap warning between two swap_io() readings, or None when the swapping does not slow the Mac."""
+    if a is None or b is None:
+        return None
+    sin, sout = b[0] - a[0], b[1] - a[1]
+    if sin >= SWAP_IN_WARN:
+        return (f"the Mac is short of memory and reads {sin / 2**20:.0f} MB back from the disk"
+                " · close other apps to go faster")
+    if sout >= SWAP_OUT_WARN:
+        return (f"the Mac is short of memory and moved {sout / 2**20:.0f} MB to disk"
+                " · close other apps to go faster")
+    return None
+
+
 class SwapWatch:
     """Watches, during one answer, how much memory the Mac moves to disk; alert() returns the warning once, as soon as
-    it passes SWAP_WARN_BYTES (the main thread shows it at a clean point: not inside a line of the answer)."""
+    the swapping slows the Mac (swap_slow; the main thread shows it at a clean point: not inside a line of the answer)."""
 
     def __init__(self):
-        self.base, self.moved, self.said = swapouts(), 0, False
+        self.base, self.now, self.said = swap_io(), None, False
         self.stop_ = threading.Event()
         self.th = None
         if self.base is not None:
@@ -152,23 +353,18 @@ class SwapWatch:
 
     def _run(self):
         while not self.stop_.wait(SWAP_POLL_S):
-            now = swapouts()
+            now = swap_io()
             if now is not None:
-                self.moved = now - self.base
+                self.now = now
 
     def alert(self):
-        if self.said or self.moved < SWAP_WARN_BYTES:
-            return None
-        self.said = True
-        return swap_text(self.moved)
+        t = None if self.said else swap_slow(self.base, self.now)
+        if t:
+            self.said = True
+        return t
 
     def close(self):
         self.stop_.set()
-
-
-def swap_text(moved):
-    return (f"the Mac is short of memory and moved {moved / 2**20:.0f} MB to disk"
-            " · close other apps to go faster")
 
 
 def warn_line(st, text):
@@ -186,10 +382,13 @@ def machine():
 
 def counters(sess):
     """The expert engine's cumulative counters, or None (engines without them)."""
-    st = getattr(getattr(sess.eng, "e", sess.eng), "stats", None)
+    engine = getattr(sess.eng, "e", sess.eng)
+    st = getattr(engine, "stats", None)
     if not isinstance(st, dict) or "uses" not in st:
         return None
-    return {k: st.get(k, 0) for k in ("uses", "hitB", "prefetch_used", "bytes_read", "tokens")}
+    snapshot = {k: st.get(k, 0) for k in ("uses", "hitA", "hitB", "prefetch_used", "tokens")}
+    snapshot["bytes_read"] = getattr(getattr(engine, "file", None), "bytes_read", st.get("bytes_read"))
+    return snapshot
 
 
 # ----------------------------------------------------------------------------------------- status line ----
@@ -303,6 +502,7 @@ def generate(sess, ids, a, st, sampling, think, show_thinking):
     """Stream one answer -> (text, thinking, Result). The answer goes to standard output; waits and thinking show on
     standard error (a status line; the thinking itself with /thinking show)."""
     text, thought, res = [], [], None
+    writer = AnswerWriter()
     s = Status(st)
     s.set("reading", 0.0)
     shown = False  # the thinking is being printed (show mode)
@@ -335,7 +535,7 @@ def generate(sess, ids, a, st, sampling, think, show_thinking):
                     if show_thinking:
                         if not shown:
                             s.clear()
-                            eprint(st.row("thinking", ""))
+                            eprint(st.section("Thinking"))
                             shown = flag.inline = True
                         eprint(st.dim(v), end="")
                         at_line_start = v.endswith("\n")
@@ -349,15 +549,18 @@ def generate(sess, ids, a, st, sampling, think, show_thinking):
                             eprint("\n")
                         elif thought:
                             eprint(st.row("thought", f"for {time.perf_counter() - t_think:.0f} s · /thinking show to see it"))
+                        if not a.quiet:
+                            eprint(st.section("Answer"))
                         flag.inline = True
                     text.append(v)
-                    print(v, end="", flush=True)
+                    writer.write(v)
                     at_line_start = v.endswith("\n")
                 elif kind == "done":
                     res = v
         finally:
             s.clear()
             watch.close()
+    writer.finish()
     if text or not shown:
         print(flush=True)
     else:
@@ -373,8 +576,13 @@ def footer(sess, r, ctx_used):
     total = r.ttft_s + r.decode_s
     parts = [f"{r.tok_s:.1f} tokens/s" if r.tok_s else f"{r.completion_tokens} tokens", f"{total:.0f} s",
              f"chat {100 * ctx_used / max(1, sess.max_ctx):.0f} % full"]
+    if getattr(r, "prior_model_s", 0):
+        parts[1] = f"{total + r.prior_model_s:.0f} s model total"
+    memory = mem_gb()
+    if memory is not None:
+        parts.insert(1, f"{memory:.1f} GB RAM")
     if r.reasoning_s:
-        parts.insert(2, f"thought {r.reasoning_s:.0f} s")
+        parts.insert(3, f"thought {r.reasoning_s:.0f} s")
     if r.finish_reason == "cancelled":
         parts.insert(0, "stopped by you")
     elif r.finish_reason == "length":
@@ -385,9 +593,10 @@ def footer(sess, r, ctx_used):
 def warnings(sess, ctx_used, swap0, swap1, swap_said=False):
     """Plain warnings, only when something is wrong: [(text)]. swap_said: the swap one was shown during the answer."""
     w = []
-    if swap0 is not None and swap1 is not None and swap1 - swap0 >= SWAP_WARN_BYTES:
+    sw = swap_slow(swap0, swap1)
+    if sw:
         if not swap_said:
-            w.append(swap_text(swap1 - swap0))
+            w.append(sw)
     else:
         fr = free_pct()
         if fr is not None and fr < WARN_FREE_PCT:
@@ -426,10 +635,15 @@ def stats(sess, st, r, before, after, ctx_used):
     if mem:
         L.append(st.row("memory", " · ".join(mem)))
     if before and after and after["uses"] > before["uses"]:
-        u, n = after["uses"] - before["uses"], max(1, after["tokens"] - before["tokens"])
-        found = 100 * (after["hitB"] - before["hitB"] + after["prefetch_used"] - before["prefetch_used"]) / u
-        L.append(st.row("disk", f"{found:.0f} % of the model's parts already in memory · "
-                                f"{(after['bytes_read'] - before['bytes_read']) / 1e6 / n:.0f} MB read per token"))
+        uses = after["uses"] - before["uses"]
+        tokens = after["tokens"] - before["tokens"]
+        hits = sum(after.get(k, 0) - before.get(k, 0) for k in ("hitA", "hitB", "prefetch_used"))
+        detail = f"{100 * hits / uses:.0f} % expert cache hits"
+        if tokens > 0 and before["bytes_read"] is not None and after["bytes_read"] is not None:
+            delta = after["bytes_read"] - before["bytes_read"]
+            if delta >= 0:
+                detail += f" · {delta / 1e6 / tokens:.1f} MB read per token (prompt + reply)"
+        L.append(st.row("disk", detail))
     L.append(st.row("chat", f"{ctx_used:,} of {sess.max_ctx:,} tokens ({100 * ctx_used / max(1, sess.max_ctx):.0f} % full)"))
     mach = [x for x in ({"normal": "cool", "warm": "warm", "hot": "hot"}.get(h.get("thermal")), h.get("power"),
                         "low power mode" if h.get("low_power_mode") else None) if x]
@@ -439,14 +653,18 @@ def stats(sess, st, r, before, after, ctx_used):
 
 
 HELP = [("/new", "start a new chat"), ("/stats", "speed, memory, disk, machine"),
-        ("/thinking on|off", "let the model think before answering, or not"),
+        ("/thinking low|high|max|model|off", "set reasoning level (on = low)"),
         ("/thinking show|hide", "show what it thinks, or only how long"), ("/help", "this list"), ("/exit", "quit"),
         ("Ctrl+C", "stops an answer (at the prompt: twice quits)"),
         ('"""', "start and end a message of several lines (pasting also works)")]
-COMMANDS = "/new · /stats · /thinking on|off · /help · /exit"
+COMMANDS = "/new · /stats · /thinking · /help · /exit"
 
 
 def help_text(st):
+    if st.width() < 65:
+        import textwrap
+        return "\n".join(st.c(BOLD, k) + "\n" + textwrap.fill(v, width=st.width(), initial_indent="  ",
+                                                              subsequent_indent="  ") for k, v in HELP)
     w = max(len(k) for k, _ in HELP) + 2
     return "\n".join(st.c(DIM, f"  {k:<{w}}") + v for k, v in HELP)
 
@@ -455,12 +673,15 @@ def error(st, msg):
     return "\n" + st.row("error", msg, RED, cut=False)
 
 
-def read_message(prompt):
+def read_message(prompt, prepare=None):
     """One message: a line, with lines pasted together with it (they arrive at once) joined to it; or a block between
     two \"\"\" lines. EOFError / KeyboardInterrupt go to the caller."""
     import select
-    eprint()  # the blank line before the prompt: printed here, not in it (libedit miscounts a newline or a
-    line = input(prompt)  # non-ASCII prompt and leaves stray characters when ↑ recalls a message)
+    eprint()  # Keep the prompt on stderr so redirected answers stay clean.
+    eprint(prompt, end="")
+    if prepare and sys.stdin.isatty() and not select.select([sys.stdin], [], [], 0.25)[0]:
+        prepare()  # terminal line discipline buffers typing. Never consume a partial line.
+    line = input("")
     if line.strip() == '"""':
         lines = []
         while True:

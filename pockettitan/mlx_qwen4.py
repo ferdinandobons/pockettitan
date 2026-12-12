@@ -171,6 +171,8 @@ class GatedDeltaNet(nn.Module):
         conv_input = mx.concatenate([conv_state, mixed_qkv], axis=1)
         if cache is not None:
             cache[0] = _keep_last(conv_input, self.conv_kernel_size - 1, cache.lengths)
+            if _EVAL_CONV and S > 1:  # M1: a lazy slice keeps all of conv_input (S x conv_dim) alive until the next chunk
+                mx.eval(cache[0])
         conv_out = nn.silu(self.conv1d(conv_input))
         q, k, v = mx.split(conv_out, [self.key_dim, 2 * self.key_dim], axis=-1)
         q = q.reshape(B, S, self.n_k, self.dk)
@@ -316,6 +318,7 @@ def _key_mask(tok, valid, kv_len):
 _ATTN_SCORE_BYTES = int(os.environ.get("PT_ATTN_SCORE_MB", "256")) << 20  # attention scores of one slice of queries
 _IDX_ROWS = int(os.environ.get("PT_IDX_ROWS", "0"))  # M-RAM6 3: QSA indexer query rows per slice (0: the whole chunk)
 _MASK_SLICED = os.environ.get("PT_MASK_SLICED", "0") == "1"  # M-RAM6 3: the selection mask built per slice of queries
+_EVAL_CONV = os.environ.get("PT_EVAL_CONV", "1") == "1"  # M1 (default since batch 4: 14k peak -24 %, ids identical)
 
 
 class Attention(nn.Module):
@@ -603,6 +606,8 @@ class PLELayer(nn.Module):
         full = mx.concatenate([state, x], axis=1)
         if cache is not None:
             cache[2] = _keep_last(full, n, cache.lengths)
+            if _EVAL_CONV and x.shape[1] > 1:  # M1, as the DeltaNet conv state
+                mx.eval(cache[2])
         return nn.silu(self.conv1d(full))
 
 

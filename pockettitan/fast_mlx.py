@@ -20,19 +20,35 @@ import os
 import threading
 import time
 from bisect import bisect_left
+from contextlib import ExitStack
 from pathlib import Path
 
 import mlx.core as mx
 import mlx.nn as nn
 import numpy as np
+from concurrent.futures import CancelledError
 
-from pockettitan.core import policy
+from pockettitan import gguf_index
+from pockettitan.core import policy, slot_distance
 from pockettitan.core.blobio import BlobFile, read_expert
 from pockettitan.core.lfu import LfuScores
+from pockettitan.core.prefetch_history import PrefetchHistory
 
 # M2 8 GB, 30B, 3 x 128 tokens: per-expert loop 2.47 tok/s (2.44-2.48) vs concatenated batch 2.32 (2.12-2.43)
 BATCH = os.environ.get("POCKETTITAN_MLX_BATCH", "0") == "1"
 LOAD_PROGRESS = {}  # the cache preload's progress (done, total experts), read by the terminal chat's loading bar
+
+
+def _unpack_router(pack, parts):
+    """Split the flat FP32 transfer by element count, including empty fields."""
+    data = np.array(pack)
+    fields = []
+    start = 0
+    for part in parts:
+        end = start + part.size
+        fields.append(data[start:end])
+        start = end
+    return fields
 
 
 class ZSlot:
@@ -119,14 +135,17 @@ def experts_sum(exs, ws, x, gs, I):
 
 
 class MacEngine:
+    @gguf_index.loading()
     def __init__(self, path, cache_gb=1.5, skip_tau=None, sub_ranks=0, prefill_tau=None, prefetch=True,
                  threads=4, decay=0.95, plane_theta=None, look=1, preload=True, log=print, profile=None, gguf=None, prefetch_tau=None, exact_slots=False, hc_guess=True, dense_gguf=None, dense_check=False, ngram_gguf=None, skeleton=False,
-                 switch_interval=None, guess_log=0, prefetch_classes=False, probation=False, slabs=None):  # E68: 4 beat 8/16/32 on the M2 (the SSD saturates at queue depth 2)
+                 switch_interval=None, guess_log=0, prefetch_classes=False, probation=False, slabs=None, tokenizer=None):  # E68: 4 beat 8/16/32 on the M2 (the SSD saturates at queue depth 2)
         from mlx_lm.utils import load_model
         from pockettitan.tokenizer import load_tokenizer
         self.path = Path(path)
         t0 = time.time()
         self.src = None  # gguf: routed experts from a GGUF file's raw blocks (pockettitan/gguf_experts.py)
+        mode = os.environ.get("PT_PACKED_PREFILL")
+        self.packed_prefill = int(mode) if gguf and mode in ("1", "2") else 0
         if gguf:
             from pockettitan.gguf_experts import GGUFExperts
             c = json.load(open(self.path / "config.json"))
@@ -182,9 +201,11 @@ class MacEngine:
             if dense_gguf:  # C1: every non-expert tensor from the GGUF too (pockettitan/gguf_dense.py)
                 from pockettitan.gguf_dense import load_dense
                 self.dense_report = load_dense(self.model, dense_path, check=dense_check, log=log)
+                from pockettitan.gguf_dense import plan_affine
+                plan_affine(self.model, log=log)
         else:
             self.model, self.config = load_model(self.path, lazy=True, strict=False)  # slim checkpoints have no experts
-        self.tok = load_tokenizer(self.path)
+        self.tok = tokenizer if tokenizer is not None else load_tokenizer(self.path)
         layers = self.model.model.layers if hasattr(self.model, "model") else self.model.layers
         self.blocks = []
         for i, layer in enumerate(layers):
@@ -203,6 +224,10 @@ class MacEngine:
         self.k = self.blocks[0].top_k
         self.skip_tau, self.prefill_tau, self.sub_ranks, self.do_prefetch = skip_tau, prefill_tau, sub_ranks, prefetch
         self.prefetch_tau = prefetch_tau  # M5: prefetch only guesses with router weight >= this
+        self.prefetch_history = None
+        if (os.environ.get("PT_PREFETCH_HISTORY") == "1" and self.src is not None
+                and prefetch and self.look == 1 and not BATCH):
+            self.prefetch_history = PrefetchHistory(self.E, self.src.sizes)
         self.unified, self.cache_gb, self.hc_guess = True, cache_gb, hc_guess  # for the dashboard
         if switch_interval:  # phase 0: the GIL handed to the reader threads sooner (Python's default is 5 ms)
             import sys
@@ -221,7 +246,11 @@ class MacEngine:
         # GPU right after the router sync was submitted, while the host decides; reused when routed (same kernel, same
         # input: bit-identical), dropped otherwise
         self.spec_out = os.environ.get("PT_SPEC_OUT", "0") == "1"
+        self.early_shared = os.environ.get("PT_EARLY_SHARED") == "1"
+        self.slice_router = os.environ.get("PT_SLICE_ROUTER") == "1"
+        self.overlap_graph = os.environ.get("PT_OVERLAP_GRAPH") == "1"
         self._spec_guess, self._spec_pend = {}, None
+        self.memprof = None  # bench/mac_prefill_mem.py: a callable(kind, layer, **values), called during the prompt
         self.spec_oracle = None  # C11 step 1 (bench/mac_f1.py): the recorded ids of each layer call, used as the guess
         self.slot_pool, self.slot_pool_slack = False, 0.25  # C10b: reuse a free buffer up to 25 % larger
         self.prof = None  # C10: a dict -> host seconds by section of StreamMoE (T=1 decode)
@@ -243,6 +272,20 @@ class MacEngine:
         # with exact slots of many sizes, as many bytes as 2k mean experts (a layer's reads and its guesses)
         self.free_cap = (2 * self.k * self.src.mean_bytes if self.exact_slots else (4 * self.k + 16) * self.EB)
         self.budget, self.sizes, self.cache_bytes = cache_gb * 1e9, {}, 0
+        self.slot_distances = None
+        if self.exact_slots and not slabs and os.environ.get("PT_SLOT_DISTANCE") == "1":
+            self.slot_distances = slot_distance.distances(self.src.sizes)
+        self.rotate_slots = self.slot_distances is None and self.exact_slots and os.environ.get("PT_ROTATE_SLOTS") == "1"
+        # A long prompt touches nearly all experts. Temporarily reserve more RAM
+        # for activations. Reuse normal eviction and protection at the next put.
+        self.prompt_budget = None
+        self.prompt_trim = os.environ.get("PT_PROMPT_TRIM") == "1"
+        self.auto_packed = False
+        limit = os.environ.get("PT_PROMPT_CACHE_MB")
+        if limit and self.src is not None and exact_slots and not slabs:
+            if int(limit) <= 0:
+                raise ValueError("PT_PROMPT_CACHE_MB must be positive")
+            self.prompt_budget = min(self.budget, int(limit) * 1_000_000)
         self.cache, self.loc, self.uses, self.inflight, self.prefetched = {}, {}, {}, {}, set()
         self.stale, self.dying = set(), []  # stale: see probation; dying: dropped reads with a part still running
         self.lfu = LfuScores(decay)
@@ -258,29 +301,48 @@ class MacEngine:
                 else f"profile: none yet, will be saved to {profile}")
         self.zc = os.environ.get("POCKETTITAN_MLX_ZEROCOPY", "1") != "0" and zero_copy_works()
         self.decoding, self.phase, self.cpu = False, "idle", True
-        self.stats = dict(prefetch_sure=0, prefetch_weak=0, prefetch_promoted=0, tokens=0, uses=0, hitA=0, hitB=0, missC=0, prefetch_used=0, prefetch=0, prefetch_wasted=0, prefetch_cancelled=0, slot_new=0, slot_reused=0, slot_new_s=0.0, slot_bigger=0, slab_overflow=0, skipped=0,
+        self.stats = dict(slot_distance_drops=0, slot_rotated=0, prefetch_sure=0, prefetch_weak=0, prefetch_promoted=0, tokens=0, uses=0, hitA=0, hitB=0, missC=0, prefetch_used=0, prefetch=0, prefetch_wasted=0, prefetch_cancelled=0, slot_new=0, slot_reused=0, slot_new_s=0.0, slot_bigger=0, slab_overflow=0, skipped=0,
                           substituted=0, io_wait_s=0.0, gpu_wait_s=0.0, host_s=0.0, cpu_s=0.0, disk_busy_s=0.0,
                           plane_loads=0, full_loads=0, upgrades=0, low_uses=0,
                           # C6; here from the start: generate() subtracts a snapshot of these keys taken before the decode
-                          partial_guess=0, partial_guess_s=0.0, spec_made=0, spec_used=0)
+                          early_shared_calls=0, slice_router_calls=0, overlap_graph_experts=0, prompt_budget_chunks=0,
+                          prompt_trim_bytes=0,
+                          partial_guess=0, partial_guess_s=0.0, spec_made=0, spec_used=0, spec_res_missed=0,
+                          routed_nonres=0, read_failed=0, **PrefetchHistory.counters())
+        self.spec_layer = {}  # C11, per layer: [speculated, used, routed resident not speculated, routed not resident]
         self._live = False
         try:  # here, so the dashboard's start is not timed as the first token
             from pockettitan import telemetry
             self._live = telemetry.attach(self, self.path.name)
         except Exception:  # noqa: BLE001
             self._live = None
-        alloc = os.environ.get("PT_ALLOC_GB")  # M-RAM6 2: the allocator's cache of freed buffers (default cache_gb / 4)
-        mx.set_cache_limit(int((float(alloc) if alloc else min(1.0, cache_gb / 4)) * 2**30))  # freed expert buffers must not push the Mac into swap
+        # M-RAM6 2 (default since batch 3: B A A B soaks +0.2 %, swap 0; peak -0.3 GB): the allocator keeps at most
+        # 0.1 GB of freed buffers (freed expert buffers must not push the Mac into swap). PT_ALLOC_GB overrides it
+        alloc = float(os.environ.get("PT_ALLOC_GB") or "0.1")
+        mx.set_cache_limit(int(alloc * 2**30))
         self.preload = preload
         self.slab, self._protect = None, set()
         if slabs:
             self._make_slabs(slabs)
         self.reset_all()
+        self.wired_gb = self._release_wired = None
+        try:
+            self._finish_load(log, t0, skip_tau, sub_ranks, plane_theta, look)
+        except BaseException:
+            self.close(save_profile=False)
+            raise
+
+    def _finish_load(self, log, t0, skip_tau, sub_ranks, plane_theta, look):
         if log:
             cache = (f"{self.budget / 1e9:.2f} GB (exact slots, ~{self.nB} mean experts)" if self.exact_slots else
                      f"{self.nB} experts ({self.nB * self.EB / 1e9:.2f} GB of {self.L * self.E * self.EB / 1e9:.1f})")
             log(f"  loaded in {time.time() - t0:.0f}s: resident {self.resident_gb:.2f} GB, expert cache {cache}"
                 f", skip_tau {skip_tau}, sub_ranks {sub_ranks}, plane_theta {plane_theta}, look {look}, batched {BATCH}, zero-copy {self.zc}")
+        # F1 is process-wide. Set it last, after all fallible logging.
+        from pockettitan.mlx_wired import limits
+        extra = os.environ.get("PT_WIRED_EXTRA_GB") or None
+        cache_b = (self.budget if self.exact_slots else self.nB * self.EB) if extra else 0
+        self.wired_gb, self._release_wired = limits.acquire(mx, self.resident_gb, cache_b, extra)
 
     def _make_slabs(self, path):
         """C9: the expert cache as one slab per layer (slots per layer and strides from the PC's fit on the Mac
@@ -319,6 +381,8 @@ class MacEngine:
         self.stale, self.dying = set(), []
         self.sizes, self.cache_bytes = {}, 0
         self.slot_of, self.free_slots, self._last_out, self.free_bytes = {}, {}, None, 0
+        self.slot_next = self.slot_distances[0] if self.slot_distances is not None else None
+        self.free_order = [] if self.rotate_slots and self.slab is None and self.zc else None
         self._spec_guess, self._spec_pend = {}, None
         if self.slab is not None:  # C9: every slot free, no key in a layer, the table empty
             self.slab_free = [list(range(n))[::-1] for n in self.slab_n]
@@ -327,6 +391,9 @@ class MacEngine:
             self.table.fill(-1)
             self._protect = set()
         self.lfu = LfuScores(1.0 / self.lfu.g)
+        if self.prefetch_history is not None:
+            self.prefetch_history.reset()
+            self.stats.update(PrefetchHistory.counters())
         self._glog, self._rev = {}, {}
         self.score = self.lfu.score
         if self.preload:
@@ -367,6 +434,8 @@ class MacEngine:
                     self._evict(kk)
         if self.zc:  # the buffer of an evicted expert if one of this size is free, else a new MLX buffer
             n = self.src.nbytes(key) if self.exact_slots and key is not None else self.EB
+            if self.slot_distances is not None and key is not None:
+                self.slot_next = self.slot_distances[key[0]]
             free = self.free_slots.get(n)
             if not free and self.slot_pool and self.exact_slots:
                 # C10b: the smallest free buffer that holds it, up to slot_pool_slack larger (12 expert sizes: an
@@ -378,6 +447,8 @@ class MacEngine:
             if free:
                 self.stats["slot_reused"] += 1
                 z = free.pop()
+                if self.free_order is not None:
+                    self.free_order.remove(z)
                 self.free_bytes -= z.n
                 return z
             self.stats["slot_new"] += 1
@@ -425,6 +496,12 @@ class MacEngine:
         else:
             fut = read_expert(self.file, self.planes, b.ctypes.data, key, self.E, self.EB, low, urgent=not prefetch,
                               layer=key[0], **kw)
+        try:  # B1: the read holds its buffer until every part has ended, whoever drops the inflight entry (the reader
+            fut.buf = b  # threads keep the parts alive, not the MultiFuture: each part holds it too)
+            for f in getattr(fut, "futs", ()):
+                f.buf = b
+        except AttributeError:
+            pass
         self.inflight[key] = (fut, b)
         if self.rtrace is not None:
             nb = self.src.nbytes(key) if self.src is not None else self.planes.low if low else self.EB
@@ -476,7 +553,7 @@ class MacEngine:
             self.slot_of[key] = b  # the expert's arrays are views of it: free again when the expert is evicted
         if self.src is not None:
             from pockettitan.gguf_experts import GGUFExpert
-            return GGUFExpert(b, self.src.layers[key[0]])
+            return GGUFExpert(b, self.src.layers[key[0]], self.packed_prefill)
         return Expert(b, self.lay)
 
     def present(self, key):
@@ -486,14 +563,29 @@ class MacEngine:
         """Reads that have finished (prefetches mostly) enter the cache, as the PC's _settle; frees their buffers.
         Neither `protect` (this layer's experts) nor the other finished reads can be the eviction victim."""
         if self.dying:  # dropped reads (unpicked guesses) whose started parts have ended: their buffers are free
-            for fut, b in [x for x in self.dying if x[0].done()]:
+            ended, alive = [], []
+            for x in self.dying:  # B2: done() asked once per read (a read ending between two asks leaked its slot)
+                (ended if x[0].done() else alive).append(x)
+            for fut, b in ended:
                 self._recycle_or_free(b)
-            self.dying = [x for x in self.dying if not x[0].done()]
+            self.dying = alive
         done = [kk for kk, (f, _) in self.inflight.items() if f.done()]
         keep = set(protect) | set(done)
         for key in done:
             fut, b = self.inflight.pop(key)
-            fut.result()
+            try:
+                bad = fut.exception() is not None
+            except CancelledError:
+                bad = True
+            if bad:  # B3: a failed (or cancelled) read, a guess mostly: its buffer goes back,
+                self._recycle_or_free(b)    # the key leaves; a layer that needs it reads it again (demand read)
+                self.prefetched.discard(key)
+                self.stale.discard(key)
+                self.low.discard(key)
+                self.stats["read_failed"] += 1
+                if self.rtrace is not None and key in self._rev:
+                    self._rev.pop(key)[8] = 1  # its bytes never arrived; a later read of the key is a new event
+                continue
             self._put(key, self._expert(b, key), keep)
             self._free(b)
 
@@ -543,6 +635,27 @@ class MacEngine:
         if z is not None and self.zc:
             # the free slots are memory outside the cache budget: bounded in bytes, not per size (GGUF experts in
             # exact slots come in a dozen sizes; 4k + 16 per size kept ~0.5 GB more than the budget, C2(b))
+            if self.slot_next is not None and not self.slot_pool and z.n <= self.free_cap:
+                deficit = self.free_bytes + z.n - self.free_cap
+                if deficit > 0:
+                    freed, count = slot_distance.make_room(self.free_slots, z.n, self.slot_next, deficit)
+                    if not freed:
+                        return
+                    self.free_bytes -= freed
+                    self.stats["slot_distance_drops"] += count
+            if self.free_order is not None and z.n <= self.free_cap:
+                # The free pool holds about 16 slots. Evict only idle buffers of a
+                # different size, never cached experts or reads still in flight.
+                while self.free_bytes + z.n > self.free_cap:
+                    victim = next((v for v in self.free_order if v.n != z.n), None)
+                    if victim is None:
+                        return
+                    self.free_order.remove(victim)
+                    assert self.free_slots[victim.n][0] is victim
+                    self.free_slots[victim.n].pop(0)
+                    self.free_bytes -= victim.n
+                    self.stats["slot_rotated"] += 1
+                self.free_order.append(z)
             if self.free_bytes + z.n <= self.free_cap:
                 self.free_slots.setdefault(z.n, []).append(z)
                 self.free_bytes += z.n
@@ -694,6 +807,22 @@ class MacEngine:
                     x.caches = (q(), x.caches[1])
         return c
 
+    def _trim_prompt_cache(self):
+        """Release excess slots before building the first layer's activation graph."""
+        if self.cache_bytes <= self.budget:
+            return
+        # Keep the first layer available until its route is known. In-flight and
+        # cancelled reads are not part of self.cache and retain their buffers.
+        keep = self._protect.union(k for k in self.cache if k[0] == 0)
+        self._wait_tail()
+        before = self.cache_bytes
+        while self.cache_bytes > self.budget:
+            victim = self._victim(keep)
+            if victim is None:
+                break
+            self._evict(victim)
+        self.stats["prompt_trim_bytes"] += before - self.cache_bytes
+
     def forward(self, ids, cache, decoding):
         """Logits of the last token (lazy). Evaluate them, or drop them, before the next forward: the next call
         reuses the buffers of the experts it evicts (_recycle), which this call's last layer may still read."""
@@ -701,7 +830,18 @@ class MacEngine:
         self.phase = "decode" if decoding else "prefill"
         self._call_tokens = len(ids)
         if self.model_type == "qwen4_moe":  # the head on the last position only (C1: a 400 MB Q6_K kernel pass and
-            h = self.model.model(mx.array([ids]), cache=cache)  # 1 MB of fp32 logits per position, ~7 ms each)
+            if not decoding and len(ids) >= 512 and self.prompt_budget is not None:
+                saved = self.budget
+                self.budget = self.prompt_budget
+                self.stats["prompt_budget_chunks"] += 1
+                try:
+                    if self.prompt_trim:
+                        self._trim_prompt_cache()
+                    h = self.model.model(mx.array([ids]), cache=cache)
+                finally:
+                    self.budget = saved
+            else:
+                h = self.model.model(mx.array([ids]), cache=cache)
             return self.model.lm_head(h[:, -1:])[0, -1]
         logits = self.model(mx.array([ids]), cache=cache)
         return logits[0, -1]
@@ -716,6 +856,12 @@ class MacEngine:
             ids = self.tok.apply_chat_template([dict(role="user", content=prompt)], add_generation_prompt=True)
         else:
             ids = self.tok.encode(prompt)
+        if max_tokens < 1:  # B8: nothing to generate (a zero or negative limit used to decode one token anyway)
+            raise ValueError(f"max_tokens must be >= 1, got {max_tokens}")
+        if forced is not None and len(forced) == 0:
+            raise ValueError("forced must hold at least one token")
+        if not ids:
+            raise ValueError("empty prompt")
         cache = self.new_cache()
         t0, bp = time.perf_counter(), self.file.bytes_read
         logits = self.forward(ids, cache, decoding=False)
@@ -758,17 +904,21 @@ class MacEngine:
             from pockettitan.core.warmstart import save
             save(self.profile, self.uses, self.L, self.E)
 
-    def close(self):
-        self.save_profile()
-        if self._live:
-            self._live.close()
-        self.file.close()
-        if self.model_type == "qwen4_moe":
-            from pockettitan import mlx_qwen4
-            mlx_qwen4.close(self.model)
-            emb = self.model.model.embed_tokens
-            if hasattr(emb, "close"):  # gguf_dense.DiskEmbedding: its file descriptor
-                emb.close()
+    def close(self, *, save_profile=True):
+        with ExitStack() as cleanup:
+            if self._release_wired:
+                cleanup.callback(self._release_wired)
+            if self.model_type == "qwen4_moe":
+                from pockettitan import mlx_qwen4
+                emb = self.model.model.embed_tokens
+                if hasattr(emb, "close"):
+                    cleanup.callback(emb.close)
+                cleanup.callback(mlx_qwen4.close, self.model)
+            cleanup.callback(self.file.close)
+            if self._live:
+                cleanup.callback(self._live.close)
+            if save_profile:
+                self.save_profile()
 
 
 WAIT_EDGES = np.array([0.25, 0.5, 1, 2, 4, 8, 16, 32])  # ms: buckets of one wait for the disk (last: > 32 ms)
@@ -947,12 +1097,19 @@ class StreamMoE(nn.Module):
             mx.async_eval(*spec.values())
             eng._spec_pend = list(spec.values())
             eng.stats["spec_made"] += len(spec)
+            eng.spec_layer.setdefault(i, [0, 0, 0, 0])[0] += len(spec)
         mx.eval(pack)  # the one sync per layer: which experts does this layer need?
+        if eng.memprof is not None and not eng.decoding:
+            eng.memprof("sync", i)
         t2 = time.perf_counter()
         eng.stats["gpu_wait_s"] += t2 - t  # the layer's own GPU work (attention, router) finishes here
         if P_ is not None:
             tp_ = _lap(P_, "sync", tp_)
-        hs = np.split(np.array(pack), np.cumsum([p.size for p in parts])[:-1].tolist())
+        if eng.slice_router:
+            hs = _unpack_router(pack, parts)
+            eng.stats["slice_router_calls"] += 1
+        else:
+            hs = np.split(np.array(pack), np.cumsum([p.size for p in parts])[:-1].tolist())
         ints = lambda a: a.astype(np.int64).tolist()  # noqa: E731
         inds_h, sc_h, ex = ints(hs[0].reshape(T, k)), hs[1].reshape(T, k).tolist(), hs[2:]
         sub_h = (ints(ex[0])[k:], ex[1].tolist()[k:]) if use_sub else None
@@ -1063,10 +1220,18 @@ class StreamMoE(nn.Module):
         pg = (eng.partial_guess and use_guess and T == 1 and not BATCH and eng.decoding and H is not None
               and inj is not None and ahead[0]._hcm is not None and tau is None and not eng.planes)
         late = guess[0] if pg else None
+        history = eng.prefetch_history
+        if history is not None:
+            if T == 1 and eng.decoding and tau is None and eng.do_prefetch:
+                # The demand reads above are unconditional. Even on the last layer,
+                # teach the filter which guesses were right, including deferred ones.
+                history.observe(i, need, eng.stats)
+            else:
+                history = None
         for d, (gi, gw) in enumerate(guess, 1):
             if pg and d == 1:
                 continue  # submitted below, once this layer's resident experts are known
-            self._submit_guess(eng, i, d, gi, gw, k, tau)
+            self._submit_guess(eng, i, d, gi, gw, k, tau, history)
         if P_ is not None:
             tp_ = _lap(P_, "guess_submit", tp_)
         eng.stats["uses"] += len(need)
@@ -1080,11 +1245,20 @@ class StreamMoE(nn.Module):
             order = [(i, e) for e in inds_h[0] if e in w]
             ys = {}
             ready = [kk for kk in order if kk in eng.cache]
+            if eng.spec_out and eng.decoding:  # C11 counts, taken before this layer's reads change the cache
+                sl = eng.spec_layer.setdefault(i, [0, 0, 0, 0])
+                nres = len(order) - len(ready)
+                miss = sum(kk[1] not in spec for kk in ready)
+                sl[2] += miss
+                sl[3] += nres
+                eng.stats["spec_res_missed"] += miss
+                eng.stats["routed_nonres"] += nres
             for kk in ready:
                 x_ = eng.get(kk, need, kk in exact)
                 if kk[1] in spec:  # C11: computed during the sync, the same kernel on the same input
                     ys[kk] = w[kk[1]] * spec[kk[1]]
                     eng.stats["spec_used"] += 1
+                    eng.spec_layer[i][1] += 1
                 else:
                     ys[kk] = w[kk[1]] * x_(xf, eng.gs, eng.I)
             if pg:
@@ -1105,9 +1279,31 @@ class StreamMoE(nn.Module):
                     if G:  # guess_log scores at depth 1 the guess that is read: this one, not the pre-MoE one
                         o = np.argsort(late[1])[::-1]
                         eng._glog.setdefault(i + 1, {})[1] = ([late[0][j] for j in o], [late[1][j] for j in o])
-                self._submit_guess(eng, i, 1, late[0], late[1], k, tau)
+                self._submit_guess(eng, i, 1, late[0], late[1], k, tau, history)
+            elif eng.early_shared and out is not None and len(ready) < len(order):
+                eng.stats["early_shared_calls"] += 1
+                mx.async_eval(out, *ys.values())  # A3: overlap shared work with outstanding reads too
             elif ready and len(ready) < len(order):
                 mx.async_eval(*ys.values())  # the GPU computes the resident experts while the reads finish
+            if eng.overlap_graph and eng.decoding and eng.zc and eng.src is not None and not eng.planes:
+                # F12. Only form lazy operations on views of the outstanding reads.
+                # No evaluation (including async_eval) of these outputs before get()
+                # has joined every read. Do not register any slot before success.
+                from pockettitan.gguf_experts import GGUFExpert
+
+                pending = {}
+                for kk in order:
+                    if kk not in ys and kk in eng.inflight:
+                        buf = eng.inflight[kk][1]
+                        if type(buf) is ZSlot:
+                            expert = GGUFExpert(buf, eng.src.layers[i], eng.packed_prefill)
+                            pending[kk] = (buf, w[kk[1]] * expert(xf, eng.gs, eng.I))
+                for kk, (buf, value) in pending.items():
+                    if eng.inflight[kk][1] is not buf:
+                        raise RuntimeError("Expert buffer changed before read completion")
+                    eng.get(kk, need, kk in exact)
+                    ys[kk] = value
+                    eng.stats["overlap_graph_experts"] += 1
             for kk in order:
                 if kk not in ys:
                     ys[kk] = w[kk[1]] * eng.get(kk, need, kk in exact)(xf, eng.gs, eng.I)
@@ -1134,9 +1330,17 @@ class StreamMoE(nn.Module):
                         by[e][0].append(r_)
                         by[e][1].append(v)
             ri = {e: mx.array(rows) for e, (rows, _) in by.items()}
+            if eng.memprof is not None:
+                eng.memprof("experts", i, routed=len(by), missing=sum((i, e) not in eng.cache for e in by),
+                            inflight=len(eng.inflight), cached=len(eng.cache))
 
             def rows_out(e):
-                return eng.get((i, e), need)(xf[ri[e]], eng.gs, eng.I) * mx.array(by[e][1], dtype=xf.dtype)[:, None]
+                expert = eng.get((i, e), need)
+                if eng.auto_packed:
+                    value = expert(xf[ri[e]], eng.gs, eng.I, extended=True)
+                else:
+                    value = expert(xf[ri[e]], eng.gs, eng.I)
+                return value * mx.array(by[e][1], dtype=xf.dtype)[:, None]
             ys = {e: rows_out(e) for e in by if (i, e) in eng.cache}
             if ys and len(ys) < len(by):
                 mx.async_eval(*ys.values())  # the GPU computes the resident experts while the reads finish
@@ -1157,7 +1361,7 @@ class StreamMoE(nn.Module):
         return out.reshape(shp)
 
     @staticmethod
-    def _submit_guess(eng, i, d, gi, gw, k, tau):
+    def _submit_guess(eng, i, d, gi, gw, k, tau, history=None):
         """Start the reads of layer i+d's guessed experts (ids gi, router weights gw) that are not present."""
         hot_g = policy.hot([(i + d, e) for e in gi], gw, eng.theta) if eng.planes else None
         rank = None
@@ -1179,6 +1383,8 @@ class StreamMoE(nn.Module):
                     continue
             eng.stale.discard(kk)  # guessed again: not on probation until its layer has routed
             if (tau is None or v >= tau) and (eng.prefetch_tau is None or v >= eng.prefetch_tau) and not eng.present(kk):  # do not prefetch what would be skipped
+                if history is not None and d == 1 and history.defer(kk):
+                    continue
                 eng.stats["prefetch"] += 1
                 if cls is not None:
                     eng.stats["prefetch_sure" if cls == 1 else "prefetch_weak"] += 1
