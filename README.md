@@ -3,22 +3,84 @@
 <h3 align="center">Big AI models on an 8 GB Mac.<br>No skipped experts, no extra quantization, no shortcuts.</h3>
 
 <p align="center">
-Qwen4-35B uses 36.81 GB on disk, including the 21.76 GB n-gram table. PocketTitan runs it locally on an 8 GB MacBook Air. Use <code>pockettitan --offline</code> to disable tools. The engine is open source (MIT).<br>
-Our goal: big models on the Macs people already own. Qwen4-35B is the first.
+PocketTitan is an open-source inference engine for Apple Silicon, built with MLX and custom Metal kernels.<br>
+It runs Qwen4-35B-A3B on an 8 GB Mac by streaming experts from the SSD. The model files take up 36.81 GB on disk.
 </p>
 
 <p align="center">
 <a href="#quick-start"><b>Quick start</b></a> · <a href="#no-shortcuts">No shortcuts</a> · <a href="#why-not-just-a-small-model">Why not a small model?</a> · <a href="#fast-or-exact-every-engine-chooses">Fast or exact</a> · <a href="#use-it-from-apps">Use it from apps</a> · <a href="#results-in-detail">Results</a> · <a href="#how-it-works">How it works</a> · <a href="#faq">FAQ</a>
 </p>
 
-| 36.81 GB | 8 GB | about 4 GB | 5.3 tokens/s | 79.4 % MMLU |
-|:---:|:---:|:---:|:---:|:---:|
-| model data on disk including the table | the Mac (MacBook Air M2) | memory while writing | fixed code sequence, other apps closed | same file in llama.cpp: 80.0 % |
+| Test machine | RAM during generation | Decode speed | MMLU (1,000 questions) |
+|---|---|---|---|
+| MacBook Air M2, 8 GB | About 4 GB | 5.3 tokens/s | 79.4% |
 
-> **Status: experimental.** PocketTitan Mac measurements come from one MacBook Air M2 with 8 GB. The llama.cpp quality reference ran on a PC. Other 8 GB Apple Silicon Macs (M1, M3, M4)
-> should work, but we have not tested them.
+> **Experimental.** We measured decode speed on a fixed code sequence with other apps closed. Chat speed varies with the prompt and available memory. All Mac results come from one M2 Air. See [measurements and limitations](#results-in-detail).
 
 ---
+
+## Quick start
+
+You need an **Apple Silicon Mac** (M1 or newer), Git and [Python 3.12 or newer](https://www.python.org/downloads/). The first model download needs **40 GB of free space** after installation. If you already have the model, you can reuse it.
+
+### 1. Install PocketTitan
+
+Open Terminal and run this once. The installer creates a Python environment inside the project, installs the dependencies and checks your Mac. It does **not** download model weights.
+
+```sh
+git clone https://github.com/ferdinandobons/pockettitan.git ~/PocketTitan
+cd ~/PocketTitan
+sh scripts/install.sh
+```
+
+Already cloned the repository? Run `sh scripts/install.sh` from your existing project folder and use that folder in place of `~/PocketTitan` below. If installation stops before printing a result, fix the reported error and run the installer again.
+
+### 2. Check whether the model is ready
+
+Look for the `result` line in the installer output. By default the installer looks in `~/models/Qwen4-35B-A3B-GSQ`.
+
+| Result | Next step |
+|---|---|
+| `platform ready` | Your Mac passed the platform check. If you have the model elsewhere, use the instructions below. Otherwise [download Qwen4-35B and verify the files](docs/MAC_QUICKSTART.md#2-download-the-model-files-about-37-gb-on-disk). Return here when the check says `ready`. |
+| `ready` | The model passed the checks. Go to step 3. |
+| `NOT ready` | Read the problem above the result. [Troubleshooting](docs/MAC_QUICKSTART.md#troubleshooting) covers common setup errors. |
+
+<details>
+<summary>Already have the model elsewhere?</summary>
+
+Skip the download. Set the path to the folder containing `config.json` and `gsq.json` in your Terminal window. Replace the example path with yours and repeat the `export` line in each new window.
+
+```sh
+export POCKETTITAN_MODEL="/path/to/model-folder"
+.venv/bin/pockettitan doctor --model "$POCKETTITAN_MODEL"
+```
+
+</details>
+
+### 3. Start a chat
+
+Standard chat can send searches to Bing and open public HTTPS pages automatically. Local file actions require approval. For a private chat without web or file tools, replace the last line with **`pockettitan --offline`**.
+
+Run these commands now and whenever you open a new Terminal window.
+
+```sh
+cd ~/PocketTitan
+source .venv/bin/activate
+pockettitan
+```
+
+When you see `[You]`, try **Explain why the sky is blue in two sentences.** Type `/stats` to see speed and memory, `/help` for commands or `/exit` to quit. The first reply can take longer while the model reads the prompt.
+
+To connect an app instead, see [Use it from apps](#use-it-from-apps).
+
+<details>
+<summary>Prefer help from a coding assistant?</summary>
+
+Paste this into Claude Code, Codex or Cursor on your Mac.
+
+> Install PocketTitan from https://github.com/ferdinandobons/pockettitan on this Mac. Clone it, then read AGENTS.md and follow it step by step. Ask me before downloading any model, and tell me its size.
+
+</details>
 
 ## What makes PocketTitan different
 
@@ -103,53 +165,27 @@ more skipping, where the real speed-up is, makes quality fall fast. PocketTitan 
 | You can wait: 5 tokens/s is about 18,000 tokens an hour, fine for jobs you leave running | You need long prompts read fast: the prompt is read slowly |
 | You want to keep the published weights without further quantization | You have a PC, or a Mac with an Intel chip: not supported |
 
-## Quick start
-
-You need an Apple Silicon Mac (M1 or newer), Python 3.12 or newer ([python.org](https://www.python.org/downloads/)), and
-at least 40 GB free before downloading the model (36.81 GB of model data plus small configuration files and 3 GB to keep free).
-
-**The easy way: let your AI assistant do it.** Open Claude Code, Codex or Cursor in an empty folder and paste:
-
-> Install PocketTitan from https://github.com/ferdinandobons/pockettitan on this Mac. Clone it, then read AGENTS.md
-> and follow it step by step. Ask me before downloading any model, and tell me its size.
-
-**By hand:**
-
-1. **Install.** The script checks your Mac, installs dependencies in `.venv` and checks an existing model if present. No weights are downloaded.
-
-   ```
-   git clone https://github.com/ferdinandobons/pockettitan && cd pockettitan
-   sh scripts/install.sh
-   source .venv/bin/activate
-   ```
-
-2. **Download Qwen4-35B and talk to it.** Skip the download if the installer found your model. Allow 40 GB free for a new installation. Use `pockettitan --offline` for private prompts. Standard interactive GSQ chat can search and open web pages automatically. The exact download commands are in
-   [docs/MAC_QUICKSTART.md](docs/MAC_QUICKSTART.md). Then:
-
-   ```
-   pockettitan   # talk in the terminal
-   pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ   # a server for your apps
-   ```
-
-   It sets itself up for your Mac: memory, cache and context length. Qwen4-35B always runs in exact mode.
-
-Use `/stats` inside chat to check speed and memory. Chat opens no local server. See [settings and diagnostics](docs/USAGE.md).
-
-On macOS, starting another chat prompts you before loading a second model. Press Enter to cancel, type `keep` to run both or `close PID` with the displayed number to end the previous chat and discard its unsaved conversation.
-
 ## Standalone tools
 
-Run `pockettitan` to open a conversation. Interactive Qwen4 GSQ can use tools when needed. Files default to `~/.pockettitan/files`. To select an existing folder instead, run the following command from that folder.
+Files default to `~/.pockettitan/files`. To select an existing folder instead, run the following command from that folder.
 
 ```sh
 pockettitan --folder .
 ```
 
 Thinking defaults to `low`. Reasoning and answers appear as they are generated. Use `/thinking hide` to hide reasoning, `/thinking off` to disable it and `/stats` to check memory and speed.
-Use `pockettitan --offline` to disable tools. Otherwise interactive Qwen4 GSQ can search and read public HTTPS pages automatically. Queries go to Bing by default. Avoid sensitive prompts and private links. Reading or creating a local file still requires a code. Approving a file read pauses web access until `/new`.
+Avoid sending sensitive prompts or private links when web tools are enabled. Reading or creating a local file requires a code. Approving a file read pauses web access until `/new`.
 See [permissions and limits](docs/USAGE.md#standalone-tools).
 
+On macOS, starting another chat prompts you before loading a second model. Press Enter to cancel, type `keep` to run both or `close PID` with the displayed number to end the previous chat and discard its unsaved conversation.
+
 ## Use it from apps
+
+Exit chat with `/exit` to free memory. From the project folder with the environment active, run this in Terminal and leave it open while your app connects. Replace the model path if you chose a different folder.
+
+```sh
+pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ
+```
 
 `pockettitan serve` starts a server on your Mac only. It speaks the **OpenAI** API (chat and Responses) and the
 **Anthropic** API, with streaming and tool calling. See [app setup instructions](docs/USAGE.md#coding-agents).

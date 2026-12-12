@@ -1,20 +1,8 @@
 # Mac quick start: Qwen4-35B on an 8 GB Mac
 
-This is how the exact GSQ engine runs today on a Mac with Apple silicon.
-- Model: Qwen4-35B-A3B, ISTA-DASLab GSQ-RCO IQ3_XXS, unmodified weights.
-- Experts are streamed from the internal SSD.
-- No expert is skipped. Cache size and early reading do not change the output: 1,000/1,000 MMLU answers and
-  log-probabilities identical, bit for bit.
+Use an Apple Silicon Mac (M1 or newer) with Git and [Python 3.12 or newer](https://www.python.org/downloads/). These steps use the published ISTA-DASLab Qwen4-35B-A3B GSQ-RCO IQ3_XXS weights and Q8_0 n-gram table. PocketTitan streams experts from the SSD and runs every selected expert in exact mode.
 
-`pockettitan` and `pockettitan serve` run it (section 3).
-
-Measured on a MacBook Air M2 8 GB, macOS 27, MLX 0.32.5:
-- about 5.0 tok/s decoding;
-- 1.5 GB expert cache;
-- about 158 MB read from the SSD per token.
-
-The speed benchmark saves results in `results/mac_runs.jsonl`. Reading and writing are timed separately.
-For long documents and follow-up questions see the [experimental measurements](ENGINEERING.md#long-document-tests).
+Already installed PocketTitan? Run `cd ~/PocketTitan` in Terminal and continue with [the model download](#2-download-the-model-files-about-37-gb-on-disk) or [start a chat](#3-use-it) if the model is ready.
 
 ## 1. Install
 
@@ -24,14 +12,19 @@ cd ~/PocketTitan
 sh scripts/install.sh
 ```
 
-If the installer finds an existing model and reports it ready, skip to section 3. Otherwise continue with section 2. The installer does not download weights.
-
-The `mlx` extra brings MLX, mlx-lm, transformers and numpy. `gguf` (gguf-py) reads the GGUF headers; `huggingface_hub`
-provides the `hf` command. Both are now in the `mlx` extra.
+The installer downloads Python packages only. If the diagnostic report ends with `result    ready`, [start a chat](#3-use-it). If it says `platform ready` and you already have the model, [point PocketTitan to your existing folder](../README.md#2-check-whether-the-model-is-ready). Otherwise, continue to step 2. For `NOT ready`, [check the error](#troubleshooting) before proceeding.
 
 ## 2. Download the model files (about 37 GB on disk)
 
-Check for at least 40 GB free before downloading. The main file uses about 15.05 GB on disk after range selection.
+Run the commands below from the project folder, in order. Check available space on the volume that holds your models.
+
+```sh
+df -h ~
+```
+
+Allow **40 GB free** before starting a new download from Hugging Face. If a command fails, stop and resolve the error before continuing. To resume an interrupted transfer, run the same command again. Keep the partial files and their `.ranges.json` manifests together.
+
+The main file uses about 15.05 GB on disk after range selection.
 The Q8_0 n-gram table adds 21.76 GB. Keep at least 3 GB free after the download.
 
 The GGUF files are fetched **in part**, by HTTP ranges, with `bench/gguf_fetch.py`.
@@ -57,19 +50,22 @@ The first two commands fetch from the main GGUF; the third from the n-gram GGUF.
 .venv/bin/python bench/gguf_fetch.py ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf ~/models/Qwen4-35B-A3B-ngram --tensors per_layer_token_embd
 ```
 
-Then download the small files that describe the model (config, tokenizer, chat template: about 23 MB) into the model
-folder, and tell PocketTitan where the two GGUF files are with a file named `gsq.json`:
+Download the configuration, tokenizer and chat template from mlx-community (about 23 MB). The file filters exclude the 4-bit model weights.
 
 ```bash
 .venv/bin/hf download mlx-community/Qwen4-35B-A3B-4bit-text --include "*.json" "*.jinja" "*.txt" --local-dir ~/models/Qwen4-35B-A3B-GSQ
-cat > ~/models/Qwen4-35B-A3B-GSQ/gsq.json <<JSON
-{"gguf": "$HOME/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-partial/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
- "ngram_gguf": "$HOME/models/Qwen4-35B-A3B-ngram/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf"}
+```
+
+Create `gsq.json` for the default paths. Skip this block if you already have a custom configuration.
+
+```bash
+cat > ~/models/Qwen4-35B-A3B-GSQ/gsq.json <<'JSON'
+{"gguf": "../Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-partial/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+ "ngram_gguf": "../Qwen4-35B-A3B-ngram/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf"}
 JSON
 ```
 
-Paths in `gsq.json` can be absolute or relative to the model folder. The folder needs no other files: every weight
-comes from the GGUF files (checked on the test Mac with exactly these files).
+Paths in `gsq.json` can be absolute or relative to the model folder. The configuration above uses relative paths. All weights come from the two GGUF files.
 
 Verify the local files and check disk speed before starting.
 
@@ -79,19 +75,23 @@ Verify the local files and check disk speed before starting.
 
 ## 3. Use it
 
-Interactive GSQ chat can send searches to Bing and open public HTTPS pages automatically. Choose `--offline` for private work. Local file actions require approval.
+Once the check says `ready`, run the following in a new Terminal window. Replace the final line with `pockettitan --offline` to disable web and file tools. Standard chat can search Bing and open public HTTPS pages automatically. Local file actions require approval.
 
-```bash
+```sh
+cd ~/PocketTitan
 source .venv/bin/activate
-pockettitan    # talk in the terminal
-pockettitan --offline   # no file or web tools
-pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ    # a server for your apps (OpenAI and Anthropic APIs)
+pockettitan
 ```
 
-It sets itself up: a 1.5 GB cache on an 8 GB Mac, context up to 16,384 tokens, exact mode (nothing skipped). The first
-answer starts after the model loads and the prompt is read. In two short sessions on the test Mac, loading took 23–24 seconds. Use `/stats` to see the time to the first model token after submission.
+At `[You]`, ask a short question. Use `/stats` for speed, memory and time to first token, `/new` to clear the conversation and `/exit` to quit. The model loads once per session. Reading your first prompt takes additional time.
+
+On the test MacBook Air M2 with 8 GB, the automatic plan selected a 1.5 GB expert cache and a 16,384-token context. Loading took 23–24 seconds in two earlier sessions. Other apps can affect both load time and generation speed.
+
+To connect an app or coding agent, exit chat first and follow [the local server instructions](../README.md#use-it-from-apps).
 
 ## 4. Measure the speed yourself (optional)
+
+Exit any running chat with `/exit` first. Keep the environment active and run one test at a time from the project folder.
 
 For free generation, this is the exact request used in the short December 12 check. The 256-token cap can interrupt the examples. The CLI reports time to first token after model loading, separately from decode speed.
 
@@ -105,10 +105,19 @@ For repeatable sustained measurements, the next command uses teacher forcing. It
 .venv/bin/python bench/mac_run.py speed --model ~/models/Qwen4-35B-A3B-GSQ --gguf ~/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-partial/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --ngram_gguf ~/models/Qwen4-35B-A3B-ngram/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf --dense --skeleton --exact_slots --cache_gb 1.5 --soak 600 --soak_text bench/soak_texts/code.txt --name my_run
 ```
 
-This runs for 10 minutes on a fixed text, as in our measurements. For a quick look, replace `--soak 600 --soak_text ...`
+For a quick look, replace `--soak 600 --soak_text ...`
 with `--prompt "Write a Python function that parses a CSV file." --tokens 128 --repeats 1`.
 
-Requirements and limits:
-- Keep at least ~3 GB free on the SSD.
-- Close other heavy apps: on 8 GB, memory used by other apps costs speed.
-- Do not run two engines at once.
+Keep at least 3 GB free on the SSD. Close other heavy apps for more consistent results. See [long-document tests](ENGINEERING.md#long-document-tests) for prompt processing and follow-up timings.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| `command not found: pockettitan` | Run `cd ~/PocketTitan` and `source .venv/bin/activate` in this Terminal window. |
+| `No model found` | Finish step 2 or specify an existing folder with `pockettitan --model /path/to/model-folder`. |
+| Missing GGUF data | Check both paths in `gsq.json`. Resume the corresponding download in step 2, then repeat the model check. |
+| `no configuration fits` | Close memory-heavy apps and try again. |
+| Another chat is active | Press Enter to cancel. Use `close PID` only if you can discard that conversation. Running both chats with `keep` uses extra RAM. |
+
+For a diagnostic report, run `.venv/bin/pockettitan doctor --model ~/models/Qwen4-35B-A3B-GSQ --json` from the project folder. Review local paths before sharing it.
