@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PocketTitan: big AI models on an 8 GB Mac, nothing skipped</title>
-<meta name="description" content="PocketTitan runs Qwen4-35B (36.81 GB on disk) on an 8 GB MacBook Air using about 4 GB of memory, at 5.3 tokens per second. Experts streamed from the SSD, no skipped experts, no extra quantization. Offline, open source (MIT), OpenAI and Anthropic APIs.">
+<meta name="description" content="PocketTitan runs Qwen4-35B (36.81 GB on disk) on an 8 GB MacBook Air using about 4 GB of memory, at 5.3 tokens per second on a fixed code sequence. Experts streamed from the SSD, no skipped experts, no extra quantization. Offline, open source (MIT), OpenAI and Anthropic APIs.">
 <link rel="canonical" href="https://ferdinandobons.github.io/pockettitan/">
 <link rel="icon" type="image/png" sizes="32x32" href="brand/logo2d_1_favicon_32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="brand/logo2d_1_favicon_16.png">
@@ -15,14 +15,14 @@
 <meta property="og:site_name" content="PocketTitan">
 <meta property="og:type" content="website">
 <meta property="og:title" content="PocketTitan: big AI models on an 8 GB Mac">
-<meta property="og:description" content="Qwen4-35B (36.81 GB on disk) on an 8 GB MacBook Air, about 4 GB of memory, 5.3 tokens/s. No skipped experts, no extra quantization, no shortcuts.">
+<meta property="og:description" content="Qwen4-35B (36.81 GB on disk) on an 8 GB MacBook Air, about 4 GB of memory, 5.3 tokens/s on a fixed code sequence. No skipped experts, no extra quantization, no shortcuts.">
 <meta property="og:url" content="https://ferdinandobons.github.io/pockettitan/">
 <meta property="og:image" content="https://ferdinandobons.github.io/pockettitan/brand/social_preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PocketTitan: big AI models on an 8 GB Mac">
-<meta name="twitter:description" content="Qwen4-35B (36.81 GB on disk) on an 8 GB MacBook Air, about 4 GB of memory, 5.3 tokens/s, exact output.">
+<meta name="twitter:description" content="Qwen4-35B (36.81 GB on disk) on an 8 GB MacBook Air, about 4 GB of memory, 5.3 tokens/s on a fixed code sequence.">
 <meta property="og:image:alt" content="PocketTitan troll in a pocket holding a club, with the text Big AI models on an 8 GB Mac">
 <meta name="twitter:image" content="https://ferdinandobons.github.io/pockettitan/brand/social_preview.png">
 <script type="application/ld+json">
@@ -33,7 +33,7 @@
  "codeRepository":"https://github.com/ferdinandobons/pockettitan","programmingLanguage":"Python","softwareVersion":"0.1.0","image":"https://ferdinandobons.github.io/pockettitan/brand/social_preview.png","author":{"@type":"Person","name":"Ferdinando Bonsegna"},"url":"https://ferdinandobons.github.io/pockettitan/"}
 </script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I run a 35B model on an 8 GB Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. PocketTitan runs Qwen4-35B-A3B (36.81 GB on disk including the n-gram table) on a MacBook Air M2 with 8 GB, using about 4 GB of memory, at 5.3 tokens/s. Only 3B of the 35B parameters work on each word, so the engine keeps the rest on the SSD and reads the experts it needs while the GPU works."}}, {"@type": "Question", "name": "Is the output the same as the original model?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, the same as the published file (ISTA-DASLab GSQ, 3-bit IQ3_XXS) read whole: 1,000 of 1,000 MMLU answers and log-probabilities are identical at any cache size. No expert is skipped or replaced and the weights are not re-quantized."}}, {"@type": "Question", "name": "How is it different from llama.cpp, Ollama, LM Studio or mlx-lm?", "acceptedAnswer": {"@type": "Answer", "text": "They are made for models that fit in memory, and there they are faster. On an 8 GB Mac this model does not fit. PocketTitan is built for that case: it streams experts from the SSD and keeps the most used ones in a 1.5 GB cache."}}, {"@type": "Question", "name": "Does it work with coding agents and chat apps?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. pockettitan serve speaks the OpenAI API (Chat Completions and Responses) and the Anthropic API, with streaming and tool calling. It works with Claude Code, Codex CLI, OpenCode, Cline, Zed, Open WebUI and others."}}, {"@type": "Question", "name": "Does it need the internet?", "acceptedAnswer": {"@type": "Answer", "text": "After downloading the model, use pockettitan --offline for local-only chat. Standard interactive GSQ chat can send queries to Bing and open public HTTPS pages automatically."}}, {"@type": "Question", "name": "Which Macs are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Apple Silicon Macs (M1 or newer). It is measured on a MacBook Air M2 with 8 GB. Intel Macs, Windows and Linux are not supported."}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I run a 35B model on an 8 GB Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. PocketTitan runs Qwen4-35B-A3B (36.81 GB on disk including the n-gram table) on a MacBook Air M2 with 8 GB, using about 4 GB of memory, at 5.3 tokens/s on a fixed code sequence. Only 3B of the 35B parameters work on each word, so the engine keeps the rest on the SSD and reads the experts it needs while the GPU works."}}, {"@type": "Question", "name": "Is the output the same as the original model?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, the same as the published file (ISTA-DASLab GSQ, 3-bit IQ3_XXS) read whole: 1,000 of 1,000 MMLU answers and log-probabilities are identical at any cache size. No expert is skipped or replaced and the weights are not re-quantized."}}, {"@type": "Question", "name": "How is it different from llama.cpp, Ollama, LM Studio or mlx-lm?", "acceptedAnswer": {"@type": "Answer", "text": "They are made for models that fit in memory, and there they are faster. On an 8 GB Mac this model does not fit. PocketTitan is built for that case: it streams experts from the SSD and keeps the most used ones in a 1.5 GB cache."}}, {"@type": "Question", "name": "Does it work with coding agents and chat apps?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. pockettitan serve speaks the OpenAI API (Chat Completions and Responses) and the Anthropic API, with streaming and tool calling. It works with Claude Code, Codex CLI, OpenCode, Cline, Zed, Open WebUI and others."}}, {"@type": "Question", "name": "Does it need the internet?", "acceptedAnswer": {"@type": "Answer", "text": "After downloading the model, use pockettitan --offline for local-only chat. Standard interactive GSQ chat can send queries to Bing and open public HTTPS pages automatically."}}, {"@type": "Question", "name": "Which Macs are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Apple Silicon Macs (M1 or newer). It is measured on a MacBook Air M2 with 8 GB. Intel Macs, Windows and Linux are not supported."}}]}
 </script>
 <style>
   :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --ink:#e6edf3; --mute:#9aa4b2; --orange:#f28c28; --blue:#2f6fe0; --cream:#f7edd8; }
@@ -87,7 +87,7 @@
   <div class="num"><b>36.81 GB</b><span>model data on disk including the table</span></div>
   <div class="num"><b>8 GB</b><span>the Mac (MacBook Air M2)</span></div>
   <div class="num"><b>~4 GB</b><span>memory PocketTitan uses</span></div>
-  <div class="num"><b>5.3 tok/s</b><span>writing speed, other apps closed</span></div>
+  <div class="num"><b>5.3 tok/s</b><span>fixed code sequence, other apps closed</span></div>
   <div class="num"><b>79.4 %</b><span>MMLU (same file in llama.cpp: 80.0 %)</span></div>
 </div>
 <p class="note">Experimental. All numbers come from one MacBook Air M2 with 8 GB. Other 8 GB Apple Silicon Macs (M1, M3, M4) should work, but have not been tested.</p>
@@ -123,7 +123,7 @@
   <tr><td>llama.cpp, mlx-lm</td><td>fast</td><td>exact</td><td>most of the model in memory</td></tr>
   <tr><td>DwarfStar (ds4), Swiftlet</td><td>fast ¹</td><td>exact</td><td>16-24 GB or more</td></tr>
 </table>
-<p class="note">These figures come from different machines and workloads. ¹ the authors' own numbers, not reproduced by us. ² measured by us on a PC with 8 GiB.</p>
+<p class="note">PocketTitan reached 4.51 tok/s in one separate free-generation run (58 input tokens, 256 output tokens, thinking off, Codex open). These figures come from different machines and workloads. ¹ the authors' own numbers, not reproduced by us. ² measured by us on a PC with 8 GiB.</p>
 
 <h2 id="start">Quick start</h2>
 <p>An Apple Silicon Mac, Python 3.12 or newer, at least 40 GB of free disk before downloading. The easy way: open Claude Code, Codex or Cursor in an empty folder and ask it to <i>"install PocketTitan from https://github.com/ferdinandobons/pockettitan, read AGENTS.md and follow it"</i>. By hand:</p>
@@ -137,7 +137,7 @@ pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ   # OpenAI + Anthropic APIs
 
 <h2 id="faq">FAQ</h2>
 <h3>Can I run a 35B model on an 8 GB Mac?</h3>
-<p>Yes. PocketTitan runs Qwen4-35B-A3B (36.81 GB on disk including the n-gram table) on a MacBook Air M2 with 8 GB, using about 4 GB of memory, at 5.3 tokens/s. Only 3B of the 35B parameters work on each word, so the engine keeps the rest on the SSD and reads the experts it needs while the GPU works.</p>
+<p>Yes. PocketTitan runs Qwen4-35B-A3B (36.81 GB on disk including the n-gram table) on a MacBook Air M2 with 8 GB, using about 4 GB of memory, at 5.3 tokens/s on a fixed code sequence. Only 3B of the 35B parameters work on each word, so the engine keeps the rest on the SSD and reads the experts it needs while the GPU works.</p>
 <h3>Is the output the same as the original model?</h3>
 <p>Yes, the same as the published file (ISTA-DASLab GSQ, 3-bit IQ3_XXS) read whole: 1,000 of 1,000 MMLU answers and log-probabilities are identical at any cache size. No expert is skipped or replaced and the weights are not re-quantized.</p>
 <h3>How is it different from llama.cpp, Ollama, LM Studio or mlx-lm?</h3>

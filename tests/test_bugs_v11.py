@@ -15,7 +15,6 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-os.environ["POCKETTITAN_MONITOR"] = "0"
 from pockettitan import autoconfig as ac  # noqa: E402
 from pockettitan import generate as g  # noqa: E402
 from tests.test_cli import EOS, FakeEngine, FakeTok, collect, session  # noqa: E402

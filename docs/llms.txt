@@ -1,7 +1,7 @@
 # PocketTitan
 
 > Inference engine that runs big Mixture-of-Experts models on 8 GB Apple Silicon Macs by streaming experts from the SSD.
-> Qwen4-35B (ISTA-DASLab GSQ IQ3_XXS with Q8_0 n-gram table, about 37 GB on disk) on a MacBook Air M2 8 GB: about 4 GB of memory while writing, 5.3 tokens/s with other apps closed,
+> Qwen4-35B (ISTA-DASLab GSQ IQ3_XXS with Q8_0 n-gram table, about 37 GB on disk) on a MacBook Air M2 8 GB: about 4 GB of memory while writing, 5.3 tokens/s with a fixed code sequence and other apps closed,
 > exact output (no skipped experts, no extra quantization). Offline inference, MIT license. Interactive pockettitan uses --folder FOLDER for confirmed local file reads and creation, automatic web search and public HTTPS page reads. Use --offline to disable tools. OpenAI (chat, Responses) and Anthropic APIs.
 
 ## Docs

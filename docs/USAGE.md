@@ -62,11 +62,13 @@ pockettitan serve                           # http://127.0.0.1:8000/v1
 `run` prints only the answer on standard output (progress goes to standard error) and reads the prompt from standard
 input when none is given.
 
+Closing an interactive macOS terminal disconnects its chat, even during generation. Chat starts no background service. Run `pockettitan serve` separately to expose the model API. Use `GET /health` to check the server.
+
 On macOS, `pockettitan` checks for other chats using the same PocketTitan home before loading the model. Press Enter to cancel, type `keep` to run both, or type `close PID` with the displayed number to terminate that chat. Closing discards unsaved conversation and can interrupt an action. Two models may slow down the Mac or exhaust memory. The check covers chats started with this version, including `--offline`, and excludes `serve` and `run`. macOS releases the session lock when a process exits, even after a crash. A non-interactive conflict cancels startup.
 
 The terminal separates `[You]`, `[Thinking]`, `[Answer]` and `[Stats]`. On narrow screens the statistics wrap to keep RAM, speed and context visible. An `[Approval required]` prompt shows the destination and arguments before each local file action. Only the answer goes to standard output.
 
-Interactive chat uses the same commands with or without `-v` and `--folder`. Use `/help` for the list and `/stats` for timing, memory and context. Verbose mode adds engine counters. On colour terminals, chat formats headings, bullets, **bold**, *italic* and inline code as the answer arrives. Use backtick fences for literal code. Supported terminals show clickable links with the destination host. Apple Terminal and plain terminals show the URL. Redirected output preserves raw Markdown.
+Interactive chat uses the same commands with or without `-v` and `--folder`. Use `/help` for the list and `/stats` for timing, memory and context. Performance warnings appear after the answer, once per ongoing condition. Swap activity is system-wide. Low free memory alone is shown in `/stats`. Verbose mode adds engine counters. On colour terminals, chat formats headings, bullets, **bold**, *italic* and inline code as the answer arrives. Use backtick fences for literal code. Supported terminals show clickable links with the destination host. Apple Terminal and plain terminals show the URL. Redirected output preserves raw Markdown.
 
 ### Standalone tools
 

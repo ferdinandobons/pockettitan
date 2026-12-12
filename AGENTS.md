@@ -44,7 +44,6 @@ folder is `~/models/Qwen4-35B-A3B-GSQ`.
 pockettitan    # conversation in the terminal; /help for commands, /exit to leave
 pockettitan --offline   # no file or web tools
 pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ    # for apps and agents: OpenAI and Anthropic APIs on port 8000
-pockettitan monitor                                      # live dashboard at http://127.0.0.1:8765
 ```
 
 Tell the person what to expect:
@@ -56,8 +55,7 @@ Tell the person what to expect:
 
 The server speaks the OpenAI API (base URL http://127.0.0.1:8000/v1, chat and Responses) and the Anthropic API
 (http://127.0.0.1:8000), with tool calling, so chat apps, scripts and coding agents can use it. Its first line prints the
-context length (max_ctx): configure the app with that number. The dashboard has ready-to-copy setups for each app; more
-in docs/USAGE.md, section "Coding agents". Warn the person: an agent's first request reads its instructions (1,000 to
+context length (max_ctx): configure the app with that number. See the app setup examples in docs/USAGE.md, section "Coding agents". Warn the person: an agent's first request reads its instructions (1,000 to
 30,000 tokens depending on the agent), which can take minutes; later turns read only what is new.
 
 ## When something goes wrong

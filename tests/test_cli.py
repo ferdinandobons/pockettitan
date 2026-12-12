@@ -4,7 +4,6 @@ python -m unittest tests.test_cli        (or pytest tests/test_cli.py)
 """
 import argparse
 import contextlib
-import base64
 import http.client
 import io
 import itertools
@@ -30,7 +29,6 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-os.environ["POCKETTITAN_MONITOR"] = "0"  # tests never start a real dashboard process
 from pockettitan import autoconfig as ac  # noqa: E402
 from pockettitan import agentapi, cli  # noqa: E402
 from pockettitan import generate as g  # noqa: E402
@@ -493,87 +491,6 @@ class DeviceSampling(unittest.TestCase):
                 self.assertEqual(g.sample(x, s, random.Random(i)), g.sample(x.numpy(), s, random.Random(i)), (s, i))
 
 
-class Telemetry(unittest.TestCase):
-    def test_publish_and_follow(self):
-        from pockettitan import telemetry as tm
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(tm, "LIVE_DIR", Path(d)):
-            eng = types.SimpleNamespace(stats={"tokens": 5}, L=2, E=4, k=2, EB=1000, nA=1, nB=1, loc={(0, 1): ("A", 0)},
-                                        uses={(0, 1): 3}, phase="decode")
-            pub = tm.attach(eng, "Fake-80B")
-            pub.tick()
-            svc = tm.LiveService()
-            st = svc.stats(with_map=True)
-            self.assertEqual(st["model"], "Fake-80B")
-            self.assertEqual(st["watching"]["pid"], os.getpid())
-            self.assertEqual(st["engine"]["counters"]["tokens"], 5)
-            self.assertEqual(st["map"]["layers"], 2)
-            pub.extra = dict(live=dict(phase="thinking", written=1), history=[dict(tokens=3)])
-            pub.tick(force=True)
-            st = svc.stats()
-            self.assertEqual((st["live"]["phase"], st["history"][0]["tokens"]), ("thinking", 3))
-            pub.close()
-            self.assertEqual(svc.stats()["model"], "no model running")
-            (Path(d) / "999999.json").write_text("{}")  # a dead process: its file is removed
-            tm.current()
-            self.assertFalse((Path(d) / "999999.json").exists())
-
-    def test_map_file(self):
-        """The map (big) is written to its own file only when recomputed; the live file (read every second) stays small."""
-        from pockettitan import telemetry as tm
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(tm, "LIVE_DIR", Path(d)):
-            eng = types.SimpleNamespace(stats={"tokens": 1}, L=2, E=4, k=2, EB=1000, nA=1, nB=1, loc={(0, 1): ("A", 0)},
-                                        uses={(0, 1): 3, (1, 2): 1})
-            pub = tm.attach(eng, "Fake-80B")
-            pub.tick()
-            live, mp = Path(d) / f"{os.getpid()}.json", Path(d) / f"{os.getpid()}.map.json"
-            main = json.loads(live.read_text())
-            self.assertNotIn("map", main)
-            self.assertIsNotNone(main["map_at"])
-            self.assertEqual(json.loads(mp.read_text())["layers"], 2)
-            svc = tm.LiveService()
-            self.assertIsNone(svc.stats()["map"])  # only on request
-            st = svc.stats(with_map=True)
-            self.assertEqual((st["map"]["experts"], st["map_at"]), (4, main["map_at"]))
-            mp.write_text("{}")  # not rewritten by a tick that does not recompute the map
-            pub.tick(force=True)
-            self.assertEqual(mp.read_text(), "{}")
-            pub.last_map -= tm.MAP_EVERY_S  # time for a new map
-            pub.tick(force=True)
-            self.assertEqual(json.loads(mp.read_text())["layers"], 2)
-            pub.close()
-            self.assertFalse(live.exists() or mp.exists())
-            for n in ("999999.map.json", "999999.json.tmp"):  # leftovers of a dead process
-                (Path(d) / n).write_text("{}")
-            tm.current()
-            self.assertEqual(list(Path(d).iterdir()), [])
-
-    def test_off(self):
-        from pockettitan import telemetry as tm
-        with mock.patch.dict(os.environ, {"POCKETTITAN_LIVE": "0"}):
-            self.assertIsNone(tm.attach(object(), "m"))
-
-    def test_ensure_monitor_skips_busy_port_and_switch(self):
-        from pockettitan import telemetry as tm
-        with socket.socket() as srv:
-            srv.bind(("127.0.0.1", 0))
-            srv.listen(1)
-            port = srv.getsockname()[1]
-            with mock.patch.dict(os.environ, {"POCKETTITAN_MONITOR": "1"}), mock.patch("subprocess.Popen") as po:
-                self.assertFalse(tm.ensure_monitor(port))  # something listens: nothing started
-                po.assert_not_called()
-        self.assertFalse(tm.ensure_monitor(port))  # POCKETTITAN_MONITOR=0 (set for all tests)
-
-    def test_live_stats_serves_last_good_on_error(self):
-        from pockettitan import telemetry as tm
-        svc = tm.LiveService()
-        with mock.patch.object(svc, "_stats", return_value={"model": "m"}):
-            self.assertEqual(svc.stats(), {"model": "m"})
-        with mock.patch.object(svc, "_stats", side_effect=ValueError("bad file")):
-            r = svc.stats()
-        self.assertEqual(r["model"], "m")
-        self.assertIn("bad file", r["stale"])
-
-
 class Temp(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
@@ -690,17 +607,6 @@ class Checks(Temp):
 
     def test_configure_larger_context_costs_vram(self):
         self.assertLess(self.configure(max_ctx=32768)[0]["vram_gb"], self.configure(max_ctx=1024)[0]["vram_gb"])
-
-    def test_monitor_platforms(self):
-        """Mac (MLX, unified memory) and machines without psutil still give memory numbers."""
-        import types
-        from pockettitan import monitor as mo
-        fake = types.ModuleType("mlx"); fake.core = types.SimpleNamespace(get_active_memory=lambda: 2 * 2**30)
-        with mock.patch.dict(sys.modules, {"mlx": fake, "mlx.core": fake.core}):
-            self.assertEqual(mo.gpu_memory(), dict(ours_gb=2.0, unified=True))
-        with mock.patch.object(mo, "_psutil", lambda: None):
-            self.assertGreater(mo.process_memory()["rss_gb"], 0)
-            self.assertGreater(mo.system_memory()["total_gb"], 0)
 
     def test_configure_errors(self):
         st, _, _, why = self.configure(fake_hw(free_gb=0.1))
@@ -1227,36 +1133,13 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.chat(headers={"Authorization": "Bearer s3cret"})[0], 200)
         self.assertEqual(self.chat(headers={"x-api-key": "s3cret"})[0], 200)
         self.assertEqual(self.chat(headers={"Authorization": "Bearer wrong", "x-api-key": "s3cret"})[0], 200)
-        self.assertEqual(self.req("GET", "/")[0], 200)  # the dashboard page needs no key
+        self.assertEqual(self.req("GET", "/health")[0], 200)
 
-    def test_dashboard(self):
+    def test_api_only(self):
         self.start()
-        st, b, r = self.req("GET", "/")
-        self.assertEqual(st, 200)
-        self.assertIn("text/html", r.getheader("Content-Type"))
-        self.assertIn("PocketTitan", b)
-        st, b, _ = self.req("GET", "/stats")
-        d = json.loads(b)
-        self.assertEqual((st, d["model"], d["live"]["phase"], d["history"], d["map"]), (200, "fake", "idle", [], None))
-        self.assertIn("rss_gb", d["process"])
-        # an engine with counters and tiers, as FastMoE has them
-        eng = self.sess.eng
-        eng.stats = dict(tokens=7, uses=70, hitA=10, hitB=50, missC=20, skipped=5)
-        eng.file = type("F", (), {"bytes_read": 12345})()
-        eng.L, eng.E, eng.k, eng.EB, eng.nA, eng.nB, eng.resident_gb = 2, 4, 2, 1000, 1, 2, 1.5
-        eng.score, eng.loc = {(0, 1): 10.0, (1, 3): 1.0}, {(0, 1): ("A", 0), (1, 3): ("B", 0)}
-        self.assertEqual(self.chat()[0], 200)
-        d = json.loads(self.req("GET", "/stats?map=1")[1])
-        self.assertEqual(d["engine"]["counters"]["tokens"], 7)
-        self.assertEqual(d["engine"]["counters"]["ssd_bytes"], 12345)
-        self.assertEqual(d["engine"]["config"]["slots_disk"], 5)
-        self.assertEqual(d["engine"]["tiers"], {"A": 1, "B": 1})
-        heat, tier = (list(base64.b64decode(d["map"][k])) for k in ("heat", "tier"))
-        self.assertEqual(heat, [0, 255, 0, 0, 0, 0, 0, round(255 * math.log1p(1) / math.log1p(10))])
-        self.assertEqual(tier, [0, 2, 0, 0, 0, 0, 0, 1])
-        self.assertEqual([(h["tokens"], h["finish"]) for h in d["history"]], [(5, "stop")])
-        self.assertGreaterEqual(d["history"][0]["total_s"], d["history"][0]["ttft_s"])
-        self.assertEqual(d["live"]["phase"], "idle")
+        self.assertEqual(json.loads(self.req("GET", "/health")[1]), {"status": "ok"})
+        for path in ("/", "/dev", "/dashboard", "/stats", "/stats?map=1"):
+            self.assertEqual(self.req("GET", path)[0], 404, path)
 
     def test_models(self):
         self.start()

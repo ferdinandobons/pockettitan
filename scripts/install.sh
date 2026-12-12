@@ -22,7 +22,17 @@ ok "Python: $PY ($("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
 
 [ -x .venv/bin/python ] || "$PY" -m venv .venv
 .venv/bin/python -m pip install --upgrade pip --quiet
-.venv/bin/python -m pip install --quiet ".[mlx]"
+# Build from current sources only. A previous build/lib can still contain removed modules.
+.venv/bin/python - <<'PYTHON'
+import shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as tmp:
+    for name in ("pyproject.toml", "README.md", "LICENSE"):
+        shutil.copy(name, tmp)
+    shutil.copytree("pockettitan", Path(tmp) / "pockettitan", ignore=shutil.ignore_patterns("__pycache__"))
+    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", ".[mlx]"], cwd=tmp, check=True)
+PYTHON
 ok "installed"
 
 model=${POCKETTITAN_MODEL:-"$HOME/models/Qwen4-35B-A3B-GSQ"}

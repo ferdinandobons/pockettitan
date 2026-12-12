@@ -76,7 +76,6 @@ Across eight two-turn sessions (two series in opposite order, four runs per conf
 - Optional 8-bit memory for long conversations: at 8,000 tokens it takes 0.43 GB instead of 0.8 GB, at a measured
   quality cost of +0.05 % perplexity. (Our benchmark numbers use full precision.)
 - OpenAI- and Anthropic-compatible server with streaming and tool calling in both of Qwen's formats.
-- A live dashboard that costs the engine about 2 ms per second.
 
 ## 3. How we check every change
 

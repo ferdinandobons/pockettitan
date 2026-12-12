@@ -695,7 +695,7 @@ def report(hw, mi, pl):
             + pl["notes"]:
         print("  -", s)
     for w in pl["warnings"]:
-        print("  WARNING:", w)
+        print("⚠️  WARNING:", w)
 
 
 # ------------------------------------------------------------------------------------------- self-test ----

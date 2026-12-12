@@ -2,7 +2,7 @@
 
 Shared with the PC engine: the expert file and its layout (experts_pc.bin, pc-blob-v1), the reader (core/blobio.py,
 F_NOCACHE on macOS), the cache policy (core/lfu.py: LFU with decay, as fast.py update_cache), the approximate routing
-rules (core/policy.py: skip rule, substitutes), the dashboard (telemetry.py) and the light tokenizer (tokenizer.py).
+rules (core/policy.py: skip rule, substitutes), the light tokenizer (tokenizer.py).
 Specific to this backend: the model's non-expert part runs in mlx-lm, the experts are MLX arrays in unified memory
 (one tier: the PC's VRAM/RAM split collapses), and the expert math is MLX's quantized matmul.
 
@@ -228,7 +228,7 @@ class MacEngine:
         if (os.environ.get("PT_PREFETCH_HISTORY") == "1" and self.src is not None
                 and prefetch and self.look == 1 and not BATCH):
             self.prefetch_history = PrefetchHistory(self.E, self.src.sizes)
-        self.unified, self.cache_gb, self.hc_guess = True, cache_gb, hc_guess  # for the dashboard
+        self.unified, self.cache_gb, self.hc_guess = True, cache_gb, hc_guess
         if switch_interval:  # phase 0: the GIL handed to the reader threads sooner (Python's default is 5 ms)
             import sys
             sys.setswitchinterval(switch_interval)
@@ -263,7 +263,7 @@ class MacEngine:
         self.diag = new_diag(self.L, self.k, self.guess_log)
         self._glog = {}
         self.cfg_skip_tau = skip_tau
-        # one tier (unified memory): named "B" so the dashboard and the core see the PC's RAM tier
+        # one tier (unified memory): named "B" so the core sees the PC's RAM tier
         self.nA, self.nB = 0, max(self.k, int(cache_gb * 1e9 // (self.src.mean_bytes if self.src else self.EB)))
         # M6 exact_slots (GGUF): every expert in a buffer of its own size, the cache bounded by bytes (cache_gb), not by
         # a count of max-size slots. sizes: bytes each cached expert holds.
@@ -310,12 +310,6 @@ class MacEngine:
                           partial_guess=0, partial_guess_s=0.0, spec_made=0, spec_used=0, spec_res_missed=0,
                           routed_nonres=0, read_failed=0, **PrefetchHistory.counters())
         self.spec_layer = {}  # C11, per layer: [speculated, used, routed resident not speculated, routed not resident]
-        self._live = False
-        try:  # here, so the dashboard's start is not timed as the first token
-            from pockettitan import telemetry
-            self._live = telemetry.attach(self, self.path.name)
-        except Exception:  # noqa: BLE001
-            self._live = None
         # M-RAM6 2 (default since batch 3: B A A B soaks +0.2 %, swap 0; peak -0.3 GB): the allocator keeps at most
         # 0.1 GB of freed buffers (freed expert buffers must not push the Mac into swap). PT_ALLOC_GB overrides it
         alloc = float(os.environ.get("PT_ALLOC_GB") or "0.1")
@@ -779,19 +773,9 @@ class MacEngine:
         self._call_tokens = 1
         self.stats["tokens"] += n
         self.stats["disk_busy_s"] = self.file.busy()  # cumulative: per-run deltas are busy seconds
-        if self.phase == "prefill":  # the dashboard tells reading the prompt from writing
+        if self.phase == "prefill":
             self.stats["prompt_tokens"] = self.stats.get("prompt_tokens", 0) + n
         self.lfu.tick(self.cache)
-        live = self._live
-        if live is False:
-            try:
-                from pockettitan import telemetry
-                live = telemetry.attach(self, self.path.name)
-            except Exception:  # noqa: BLE001  never a reason to stop the engine
-                live = None
-            self._live = live
-        if live:
-            live.tick()
 
     # ------------------------------------------------------------------------------------------ generation ----
     def new_cache(self, kv_bits=8, kv_group=64):
@@ -915,8 +899,6 @@ class MacEngine:
                     cleanup.callback(emb.close)
                 cleanup.callback(mlx_qwen4.close, self.model)
             cleanup.callback(self.file.close)
-            if self._live:
-                cleanup.callback(self._live.close)
             if save_profile:
                 self.save_profile()
 

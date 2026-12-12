@@ -311,7 +311,7 @@ class FastMoE:
         self.freeA, self.freeB = list(range(self.nA))[::-1], list(range(self.nB))[::-1]
         self.heapA, self.heapB = LazyMinHeap(), LazyMinHeap()
         self.score, self.t = {}, 0
-        self.uses = getattr(self, "uses", {})  # (l, e) -> times the router chose it (dashboard map); kept on reset
+        self.uses = getattr(self, "uses", {})  # (l, e) -> times the router chose it (warm start); kept on reset
         self.low = set()
         self.inflight = {}                  # (l, e) -> (future, B slot)
         self.tab_h.zero_()
@@ -833,16 +833,6 @@ class FastMoE:
     def update_cache(self):
         """Account the routing of the tokens decoded since the last call; promote hot B experts to A
         (swapping with the coldest A expert) at most `swaps_per_token` times per token."""
-        live = getattr(self, "_live", False)
-        if live is False:  # the dashboard's live file (pockettitan/telemetry.py), created on the first token
-            try:
-                from pockettitan import telemetry
-                live = telemetry.attach(self, self.path.name)
-            except Exception:  # noqa: BLE001  never a reason to stop the engine
-                live = None
-            self._live = live
-        if live:
-            live.tick()
         if not self.route_log:
             return
         if getattr(self, "_trim_at", None) is not None and self.t >= self._trim_at:
@@ -863,7 +853,7 @@ class FastMoE:
                 self._rebuild_heaps()
             st = self.stats
             st["tokens"] += 1
-            if getattr(self, "phase", "decode") == "prefill":  # the dashboard tells reading the prompt from writing
+            if getattr(self, "phase", "decode") == "prefill":
                 st["prompt_tokens"] = st.get("prompt_tokens", 0) + 1
             usedB = []
             for l in range(self.L):
@@ -961,8 +951,6 @@ class FastMoE:
         self.save_profile()
         if isinstance(getattr(self, "embed", None), DiskRows):
             self.embed.close()
-        if getattr(self, "_live", None):
-            self._live.close()
         for fut in [f for f, _ in self.inflight.values()] + [u[2] for u in self.ups]:
             fut.exception()
         self.file.close()

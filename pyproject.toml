@@ -44,4 +44,4 @@ packages = ["pockettitan", "pockettitan.core"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-pockettitan = ["csrc/*.c", "dashboard.html", "dashboard_dev.html"]  # C: compiled on first use by cpu_ext.py; HTML: the `serve` dashboard
+pockettitan = ["csrc/*.c", "titan.png"]

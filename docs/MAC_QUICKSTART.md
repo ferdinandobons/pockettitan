@@ -93,7 +93,13 @@ answer starts after the model loads and the prompt is read. In two short session
 
 ## 4. Measure the speed yourself (optional)
 
-This is the benchmark behind the numbers in the README. It writes one line of results to `results/mac_runs.jsonl`.
+For free generation, this is the exact request used in the short December 12 check. The 256-token cap can interrupt the examples. The CLI reports time to first token after model loading, separately from decode speed.
+
+```bash
+pockettitan run --model ~/models/Qwen4-35B-A3B-GSQ --thinking off --temperature 0 --max-tokens 256 'Write a Python function that merges a list of overlapping integer intervals. Include a short docstring, handle empty input, and give three example calls. Return just the Python code.'
+```
+
+For repeatable sustained measurements, the next command uses teacher forcing. It feeds a fixed code sequence one token at a time for ten minutes and reports the median of one-minute decode windows. It writes one line of results to `results/mac_runs.jsonl`.
 
 ```bash
 .venv/bin/python bench/mac_run.py speed --model ~/models/Qwen4-35B-A3B-GSQ --gguf ~/models/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-partial/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --ngram_gguf ~/models/Qwen4-35B-A3B-ngram/ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf --dense --skeleton --exact_slots --cache_gb 1.5 --soak 600 --soak_text bench/soak_texts/code.txt --name my_run

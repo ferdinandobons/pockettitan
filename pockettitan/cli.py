@@ -70,22 +70,21 @@ def prepare(a):
     if st is None:
         raise UserError(f"no configuration fits: {why}\n  (free some memory, or set --vram-gb and --ram-gb yourself)")
     if why:
-        eprint(f"warning: using your --vram-gb / --ram-gb although the planner finds no room: {why}")
+        eprint(f"⚠️  warning: using your --vram-gb / --ram-gb although the planner finds no room: {why}")
     brief_ = getattr(a, "cmd", None) is None and not getattr(a, "verbose", False)  # the chat starts with 3 lines
     if brief_:
         g.ENGINE_LOG = False
         if pf["status"] != "tested":
-            eprint("warning:", *pf["notes"])
+            eprint("⚠️  warning:", *pf["notes"])
         st_ = ui.Style(sys.stderr)
-        title = "PocketTitan / " + m["id"]
-        eprint(st_.c(ui.BOLD + ui.CYAN, "PocketTitan") + (" / " if len(title) <= st_.width() else "\n") + m["id"])
+        eprint(st_.startup(m["id"], st.get("engine")))
         with ui.loading(st_):
             return g.load(m, st)
     if pf["status"] != "tested":
-        eprint("warning:", *pf["notes"])
+        eprint("⚠️  warning:", *pf["notes"])
     if not a.quiet:
         for w in pl.get("warnings", ()):
-            eprint("warning:", w)
+            eprint("⚠️  warning:", w)
         eprint("settings:", " ".join(f"{k}={v}" for k, v in st.items()))
         eprint("loading (the whole model, held in memory) ..." if m.get("dense") else
                "loading (fills the expert cache from disk: up to a minute on a SATA SSD) ...")
@@ -243,11 +242,11 @@ def cmd_doctor(a):
         print("memory    dense model held whole in memory (no streaming from disk): "
               f"weights {out['settings']['weights_gb']} GB + KV cache {out['settings']['kv_gb']} GB")
     for w in (pl or {}).get("warnings", ()) if not mi else ():
-        print("  WARNING:", w)
+        print("⚠️  WARNING:", w)
     if out["settings"]:
         print("settings  " + " ".join(f"{k}={v}" for k, v in out["settings"].items()))
     if out["reason"]:
-        print("  WARNING: your sizes are used although the planner finds no room:" if out["settings"] else "  PROBLEM:",
+        print("⚠️  WARNING: your sizes are used although the planner finds no room:" if out["settings"] else "  PROBLEM:",
               out["reason"])
     print("\nresult    " + ("ready" if ok and a.model else "platform ready" if ok else "NOT ready (see above)"))
     return 0 if ok else 1
@@ -439,8 +438,12 @@ def cmd_job(a):
 
 def cmd_mcp(a):
     from pockettitan import jobs as J
-    from pockettitan import telemetry
-    J.mcp_serve(J.Remote(a.url, a.api_key or os.environ.get("POCKETTITAN_API_KEY")), version=telemetry.CODE_ID)
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        release = version("pockettitan")
+    except PackageNotFoundError:
+        release = "dev"
+    J.mcp_serve(J.Remote(a.url, a.api_key or os.environ.get("POCKETTITAN_API_KEY")), version=release)
     return 0
 
 
@@ -467,10 +470,9 @@ def cmd_chat(a):
         if not a.folder:
             root.mkdir(mode=0o700, parents=True, exist_ok=True)
         workspace = Workspace(root)
-        os.environ["POCKETTITAN_LIVE_TEXT"] = "0"
         os.environ["POCKETTITAN_PROMPT_STORE"] = "0"
-    from pockettitan.chat_sessions import admission
-    with admission() as allowed:
+    from pockettitan.chat_sessions import admission, terminal_lifetime
+    with terminal_lifetime(interactive), admission() as allowed:
         if not allowed:
             eprint("Chat cancelled. No model loaded.")
             return 0
@@ -512,6 +514,20 @@ def chat_loop(sess, a, workspace=None):
     eprint(st.row("commands", ui.COMMANDS if st.width() >= 55 else "/help · /exit"))
     eprint(st.rule())
     warm = workspace is not None and a.anticipate
+    alerts = ui.ChatWarnings()
+
+    def finish_turn(res, used, swap0):
+        if a.quiet:
+            return
+        try:
+            for msg in alerts.update(used, sess.max_ctx, swap0, ui.swap_io()):
+                eprint(ui.warn_line(st, msg))
+        except KeyboardInterrupt:
+            pass
+        eprint(st.summary(ui.footer(sess, res, used)))
+        if a.verbose:
+            eprint(stats_line(res))
+
     armed = False  # Ctrl+C pressed once at the prompt: a second press quits
     while True:
         try:
@@ -567,6 +583,7 @@ def chat_loop(sess, a, workspace=None):
         if line.startswith("/"):
             eprint(st.row("unknown", f"{cmd[0]} · /help lists the commands"))
             continue
+        swap0 = None if a.quiet else ui.swap_io()
         if workspace is not None:
             trial = msgs + [dict(role="user", content=line)]
             try:
@@ -589,13 +606,9 @@ def chat_loop(sess, a, workspace=None):
                     last, before, after, used = None, None, None, len(getattr(sess, "fed", []))
             history, level = history_ids, a.think
             msgs, last, used, before, after = trial, res, len(history), start, end
-            if not a.quiet:
-                eprint(st.summary(ui.footer(sess, res, used)))
-                if a.verbose:
-                    eprint(stats_line(res))
+            finish_turn(res, used, swap0)
             continue
         msgs.append(dict(role="user", content=line))
-        swap0 = ui.swap_io()
         try:
             if history and sess.think_kwargs(level) != sess.think_kwargs(a.think):
                 history = None  # the level sits in the prompt's header: the prompt is rebuilt (and re-read)
@@ -630,26 +643,14 @@ def chat_loop(sess, a, workspace=None):
         else:
             msgs.pop()
         used = len(history) if history else len(ids) + len(res.ids)
-        if not a.quiet:
-            try:
-                warn = ui.warnings(sess, used, swap0, ui.swap_io(), getattr(ui.generate, "swap_said", False))
-            except KeyboardInterrupt:  # one more Ctrl+C just after the answer stopped: no reason to quit
-                warn = []
-            for w in warn:
-                eprint(ui.warn_line(st, w))
-            eprint(st.summary(ui.footer(sess, res, used)))
-            if a.verbose:
-                eprint(stats_line(res))
+        finish_turn(res, used, swap0)
 
 
 # --------------------------------------------------------------------------------------------------- server ----
 JOB_MAX_TOKENS = 2048  # a delegated task's answer, unless the task says otherwise
 MAX_BODY = 32 << 20  # agents send long conversations (Claude Code: several MB)
-DASHBOARD = Path(__file__).with_name("dashboard.html")
-DASHBOARD_DEV = Path(__file__).with_name("dashboard_dev.html")  # the developer view, at /dev
 MAX_WAITING = 8
 KEEPALIVE_S = 10
-MAP_S = 300  # the expert map and the trend charts show the last 5 minutes
 
 
 class HTTPError(Exception):
@@ -818,20 +819,12 @@ class Service:
     """The session, plus: a lock (one generation at a time), and one worker thread that makes every engine call (the
     CPU kernel's OpenMP team belongs to the calling thread; HTTP threads come and go)."""
 
-    def __init__(self, load, budget_gb=None):
+    def __init__(self, load):
         self.worker = ThreadPoolExecutor(1, thread_name_prefix="engine")
         self.lock, self.tok_lock, self.count_lock = threading.Lock(), threading.Lock(), threading.Lock()
         self.active, self.stopping, self.created = 0, False, int(time.time())
         self.sess = self.worker.submit(load).result()
-        # dashboard: what the engine is doing, the last answers, the last engine snapshot
-        self.live = dict(phase="idle", prompt_tokens=0, prefilled=0, since=time.time())
-        self.history, self.snap, self.budget_gb, self.gpu, self.job = [], None, budget_gb, None, None
-        self.uses = []  # (time, copy of the engine's use counts): the expert map shows the last MAP_S seconds
-        self.last_map, self.conv = None, None  # the last expert map; the last conversation (for prompt reuse)
-        from pockettitan.monitor import engine_snapshot  # first snapshot now: the page has the layout before any answer
-        self.snap = self.worker.submit(engine_snapshot, self.sess.eng).result()
-        if hasattr(self.sess.eng, "uses"):
-            self.uses = [(time.time(), self.worker.submit(lambda: dict(self.sess.eng.uses)).result())]
+        self.conv = None
 
     @contextlib.contextmanager
     def place(self):
@@ -856,8 +849,6 @@ class Service:
             gen = self.sess.stream(ids, req["max_tokens"], req["sampling"], req["stop"], cancel=lambda: self.stopping,
                                    think=req.get("think"))
             self.conv, text = None, []
-            self.live = dict(phase="prefill", prompt_tokens=len(ids), prefilled=0, since=time.time(), written=0,
-                             thought=0, started=time.time(), think=(req.get("think") or g.Think()).level)
             while True:
                 try:
                     ev = self.worker.submit(next, gen, end).result()
@@ -865,7 +856,6 @@ class Service:
                     raise EngineError(f"{type(e).__name__}: {e}") from e
                 if ev is end:
                     return
-                self._note(ev)
                 if ev[0] == "text":
                     text.append(ev[1])
                 elif ev[0] == "done" and ev[1].finish_reason == "stop" and not (ev[1].reasoning_tokens and ev[1].reasoning_s is None):
@@ -873,79 +863,11 @@ class Service:
                                      text="".join(text), ids=ids + ev[1].ids)
                 yield ev
         finally:
-            self.live = dict(self.live, phase="idle", since=time.time())
-            pub = getattr(self.sess.eng, "_live", None)
-            if pub:  # tell `pockettitan monitor` at once that the answer is over
-                self._publish()
-                self.worker.submit(pub.tick, True)
             try:
                 if gen is not None:
                     self.worker.submit(gen.close).result()
             finally:
                 self.lock.release()
-
-    def _note(self, ev):
-        try:
-            self._note_state(ev)
-        finally:
-            self._publish()
-
-    def _note_state(self, ev):
-        kind, v = ev
-        if kind == "prefill":
-            self.live = dict(self.live, prefilled=v[0])
-        elif kind == "reasoning":  # pieces of thinking: the phase, and a speed estimate for engines without counters
-            ph = dict(phase="thinking", since=time.time()) if self.live["phase"] != "thinking" else {}
-            self.live = dict(self.live, thought=self.live.get("thought", 0) + 1, **ph)
-        elif kind == "text":  # text pieces: a speed estimate for engines without counters (Mac)
-            ph = dict(phase="decode", since=time.time()) if self.live["phase"] != "decode" else {}
-            self.live = dict(self.live, written=self.live.get("written", 0) + 1, **ph)
-        elif kind == "done":
-            self.history = (self.history + [dict(at=time.time(), prompt_tokens=v.prompt_tokens, reused=v.reused_tokens,
-                                                 tokens=v.completion_tokens, ttft_s=round(v.ttft_s, 2),
-                                                 tok_s=round(v.tok_s, 2), finish=v.finish_reason,
-                                                 thinking=v.reasoning_tokens, think_cut=v.think_cut,
-                                                 think_s=None if v.reasoning_s is None else round(v.reasoning_s, 2),
-                                                 total_s=round(time.time() - self.live.get("started", time.time()), 2))])[-20:]
-
-    def stats(self, with_map=False):
-        """The dashboard's numbers. The engine part is read on the engine's thread, between two tokens; if that
-        takes longer than a moment (a long prompt chunk), the previous engine snapshot is returned."""
-        from pockettitan import monitor as mo
-        eng = self.sess.eng
-        emap = None
-        if self.job is not None and self.job.done():  # a snapshot that came late: keep it
-            try:
-                self.snap, m = self.job.result()
-                self.last_map = m or self.last_map
-            except Exception:  # noqa: BLE001
-                pass
-            self.job = None
-        pub = getattr(eng, "_live", None)  # the engine's telemetry already builds the map every 10 s (numpy)
-        own_map = with_map and not (pub and hasattr(eng, "uses"))
-        if self.job is None:  # never more than one snapshot waiting for the engine
-            self.job = self.worker.submit(lambda: (mo.engine_snapshot(eng), self._map(eng) if own_map else None))
-            try:
-                self.snap, m = self.job.result(timeout=0.5)
-                self.last_map = m or self.last_map
-                self.job = None
-            except Exception:  # noqa: BLE001  (timeout: the engine is busy; the previous snapshot is shown)
-                pass
-        emap = self.last_map if own_map else (pub.map if with_map and pub else None)
-        map_at = pub.map_at if pub and not own_map else None
-        if self.gpu is None:
-            self.gpu = mo.GpuProbe()
-        return dict(model=self.sess.model_id, now=time.time(), started=self.created, live=self.live,
-                    history=self.history, engine=self.snap, map=emap, map_at=map_at, budget_gb=self.budget_gb,
-                    text=getattr(getattr(eng, "e", eng), "live_text", None),
-                    process=mo.process_memory(), system=mo.system_memory(), gpu=mo.gpu_memory() | self.gpu.get(),
-                    queue=self.active, platform=mo.platform_info())
-
-    def _publish(self):
-        """Our phase and answers go into the engine's live file, so `pockettitan monitor` shows them too."""
-        pub = getattr(self.sess.eng, "_live", None)
-        if pub:
-            pub.extra = dict(live=self.live, history=self.history, budget_gb=self.budget_gb)
 
     def tool_format(self):
         """How the model spells a tool call (json or xml), from its chat template."""
@@ -963,23 +885,6 @@ class Service:
                 or m[-2]["role"] != "assistant" or m[-2]["content"].strip() != c["text"].strip() or m[-1]["role"] != "user"):
             return None
         return self.sess.next_turn(c["ids"], m[-1]["content"], c["level"])
-
-    def _map(self, eng):
-        """The expert map over the last MAP_S seconds (engine thread)."""
-        from pockettitan import monitor as mo
-        if not hasattr(eng, "uses"):
-            return mo.expert_map(eng)
-        now = time.time()
-        cur = eng.uses
-        if self.uses and any(cur.get(k, 0) < v for k, v in list(self.uses[-1][1].items())[:64]):
-            self.uses = []  # the counts went back (engine reset): start the window again
-        if not self.uses or now - self.uses[-1][0] >= 10:  # one copy per 10 s at most (memory)
-            self.uses.append((now, dict(cur)))
-        while len(self.uses) > 1 and self.uses[1][0] <= now - MAP_S:  # keep one copy at least MAP_S old
-            self.uses.pop(0)
-        t0, base = self.uses[0]
-        m = mo.expert_map(eng, base)
-        return m and dict(m, window_s=round(now - t0))
 
     def run_job(self, prompt, max_tokens=None):
         """One delegated task (pockettitan/jobs.py), through the same lock as the chat requests."""
@@ -1040,15 +945,6 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")  # also sets close_connection
         self.end_headers()
 
-    def _file(self, path, ctype):
-        b = path.read_bytes()
-        try:
-            self._head(200, ctype, len(b))
-            if self.command != "HEAD":
-                self.wfile.write(b)
-        except OSError:
-            self.close_connection = True
-
     def _json(self, status, obj):
         b = json.dumps(obj).encode()
         try:
@@ -1102,22 +998,8 @@ class Handler(BaseHTTPRequestHandler):
         self._route(self._post)
 
     def _get(self, path):
-        if path == "/health":  # the monitor also says which code it runs: an engine with newer code replaces it
-            from pockettitan import telemetry
-            mon = not hasattr(self.svc, "sess")
-            return self._json(200, {"status": "ok", "monitor": mon, **({"code": telemetry.CODE_ID} if mon else {})})
-        if path in ("/", "/dashboard"):
-            return self._file(DASHBOARD, "text/html; charset=utf-8")
-        if path in ("/dev", "/dev/"):
-            return self._file(DASHBOARD_DEV, "text/html; charset=utf-8")
-        if path == "/stats":
-            st = self.svc.stats(with_map="map=1" in self.path.split("?", 1)[-1])
-            if not self.server.local_only:  # other machines may see the numbers, not the prompts and answers
-                st = dict(st, text=None)
-            from pockettitan.telemetry import CODE_ID  # the page reloads itself when this changes
-            return self._json(200, dict(st, code=CODE_ID))
-        if not hasattr(self.svc, "sess"):  # `pockettitan monitor`: the dashboard only
-            raise HTTPError(404, "this is the monitor; the model's API is served by `pockettitan serve`")
+        if path == "/health":
+            return self._json(200, {"status": "ok"})
         if path in ("/v1/chat/completions", "/v1/responses"):
             raise HTTPError(405, "use POST")
         if path == "/v1/jobs" or path.startswith("/v1/jobs/"):
@@ -1155,12 +1037,6 @@ class Handler(BaseHTTPRequestHandler):
             raise HTTPError(400, "the body is not valid JSON") from None
 
     def _post(self, path):
-        if not hasattr(self.svc, "sess") and path == "/monitor/quit" and self.headers.get("X-PocketTitan") == "quit":
-            # an engine with newer code takes over the port
-            threading.Thread(target=self.server.shutdown, daemon=True).start()
-            return self._json(200, {"status": "quitting"})
-        if not hasattr(self.svc, "sess"):  # `pockettitan monitor`
-            raise HTTPError(404, "this is the monitor; the model's API is served by `pockettitan serve`")
         if path == "/v1/models":
             raise HTTPError(405, "use GET")
         if path == "/v1/jobs":
@@ -1451,9 +1327,7 @@ class Server(ThreadingHTTPServer):
         super().__init__((host, port), Handler)
 
     def key_ok(self, path, headers):
-        """With an API key, the model endpoints (/v1/...) and the controls (/monitor/...) need it; the dashboard page
-        itself does not (it shows no text to other machines, see /stats). Constant-time comparison."""
-        if not self.api_key or not path.startswith(("/v1", "/monitor")):
+        if not self.api_key or not path.startswith("/v1"):
             return True
         import hmac
         auth = headers.get("Authorization", "")
@@ -1489,7 +1363,7 @@ def cmd_serve(a):
     worker = None
     try:
         if not srv.local_only and not srv.api_key:
-            eprint("warning: no authentication or encryption: anyone who can reach this address can use the model "
+            eprint("⚠️  warning: no authentication or encryption: anyone who can reach this address can use the model "
                    "(set --api-key or POCKETTITAN_API_KEY)")
         elif not srv.local_only:
             eprint("API key required; the connection is not encrypted: use it on your own network (or through a VPN)")
@@ -1499,12 +1373,11 @@ def cmd_serve(a):
             s.defaults = sampling(a, s.defaults)
             s.think_default = think_of(a)
             return s
-        srv.service = Service(load, budget_gb=a.budget_gb)
+        srv.service = Service(load)
         from pockettitan import jobs as J
         worker = J.ServerWorker(srv.service.run_job, log=None if a.quiet else eprint)
         host = f"[{a.host}]" if ":" in a.host else a.host
-        eprint(f"serving {srv.service.sess.model_id} at http://{host}:{srv.server_address[1]}/v1, "
-               f"dashboard at http://{host}:{srv.server_address[1]}/ (Ctrl-C to stop)")
+        eprint(f"serving {srv.service.sess.model_id} at http://{host}:{srv.server_address[1]}/v1 (Ctrl-C to stop)")
         srv.serve_forever()
     except KeyboardInterrupt:
         eprint("stopping ...")
@@ -1516,31 +1389,6 @@ def cmd_serve(a):
             srv.service.close()  # a running task stops after its current token and goes back in the queue
         if worker:
             worker.t.join(30)
-    return 0
-
-
-def cmd_monitor(a):
-    """The dashboard alone: it attaches by itself to whichever engine is running (chat, server, benchmark)."""
-    from pockettitan import telemetry
-    try:
-        srv = Server(a.host, a.port, True)
-    except OSError as e:
-        raise UserError(f"cannot listen on {a.host}:{a.port}: {e}") from None
-    srv.service = telemetry.LiveService()
-    eprint(f"dashboard at http://{a.host}:{srv.server_address[1]}/ : it shows whichever model is running "
-           f"(live files in {telemetry.LIVE_DIR}); Ctrl-C to stop")
-    try:
-        while True:  # never down: an unexpected error in the loop is logged and the server goes on
-            try:
-                srv.serve_forever()
-                break
-            except KeyboardInterrupt:
-                break
-            except Exception as e:  # noqa: BLE001
-                eprint(f"monitor: {type(e).__name__}: {e} (continuing)")
-                time.sleep(1)
-    finally:
-        srv.server_close()
     return 0
 
 
@@ -1654,10 +1502,6 @@ def build_parser():
     v.add_argument("--api-key", dest="api_key", help="require this key from clients (or set POCKETTITAN_API_KEY): for "
                    "serving another machine of yours, e.g. --host 0.0.0.0 --api-key <secret>")
     v.set_defaults(fn=cmd_serve)
-    mo = sub.add_parser("monitor", help="dashboard that follows whichever model is running (chat, server, benchmarks)")
-    mo.add_argument("--host", default="127.0.0.1")
-    mo.add_argument("--port", type=_pos(int, 0, 65535), default=8765, help="default %(default)s")
-    mo.set_defaults(fn=cmd_monitor)
     return p
 
 

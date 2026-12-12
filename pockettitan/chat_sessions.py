@@ -28,7 +28,7 @@ def owner(fd, start=1, length=0):
 def decide(pid):
     if not sys.stdin.isatty() or not sys.stderr.isatty():
         return "cancel"
-    print(f"\n[Active chat] PocketTitan PID {pid}\n"
+    print(f"\n⚠️  [Active chat] PocketTitan PID {pid}\n"
           "Running both chats uses extra RAM and may slow down your Mac.\n"
           f"Type close {pid} to end that chat and lose its unsaved conversation,\n"
           "keep to run both, or press Enter to cancel > ", end="", file=sys.stderr, flush=True)
@@ -78,3 +78,57 @@ def admission():
         yield True
     finally:
         os.close(fd)
+
+
+@contextlib.contextmanager
+def terminal_lifetime(interactive):
+    """Stop only this interactive Mac chat when the terminal master disconnects.
+
+    A closed window normally sends SIGHUP. A detached child or an inherited
+    ignored SIGHUP can miss that signal while busy loading or generating.
+    A kernel event watches the original terminal without reading its input.
+    """
+    if not interactive or sys.platform != "darwin":
+        yield
+        return
+    import select
+    import threading
+
+    with contextlib.ExitStack() as cleanup:
+        try:
+            queue = select.kqueue()
+            cleanup.callback(queue.close)
+            stop, wake = os.pipe()
+            cleanup.callback(os.close, stop)
+            cleanup.callback(os.close, wake)
+            terminal = sys.stdin.fileno()
+            changes = [select.kevent(fd, filter=select.KQ_FILTER_READ,
+                                     flags=select.KQ_EV_ADD | select.KQ_EV_CLEAR)
+                       for fd in (terminal, stop)]
+            queue.control(changes, 0)
+        except (OSError, ValueError, AttributeError):
+            yield
+            return
+        finished = threading.Event()
+
+        def watch():
+            while not finished.is_set():
+                try:
+                    events = queue.control(None, 2)
+                except OSError:
+                    return
+                for event in events:
+                    if event.ident == stop or finished.is_set():
+                        return
+                    if event.ident == terminal and event.flags & select.KQ_EV_EOF:
+                        os.kill(os.getpid(), signal.SIGTERM)
+                        return
+
+        thread = threading.Thread(target=watch, name="chat-terminal", daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            finished.set()
+            os.write(wake, b"x")
+            thread.join()

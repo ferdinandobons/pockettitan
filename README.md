@@ -13,7 +13,7 @@ Our goal: big models on the Macs people already own. Qwen4-35B is the first.
 
 | 36.81 GB | 8 GB | about 4 GB | 5.3 tokens/s | 79.4 % MMLU |
 |:---:|:---:|:---:|:---:|:---:|
-| model data on disk including the table | the Mac (MacBook Air M2) | memory while writing | writing speed, other apps closed | same file in llama.cpp: 80.0 % |
+| model data on disk including the table | the Mac (MacBook Air M2) | memory while writing | fixed code sequence, other apps closed | same file in llama.cpp: 80.0 % |
 
 > **Status: experimental.** PocketTitan Mac measurements come from one MacBook Air M2 with 8 GB. The llama.cpp quality reference ran on a PC. Other 8 GB Apple Silicon Macs (M1, M3, M4)
 > should work, but we have not tested them.
@@ -133,8 +133,7 @@ at least 40 GB free before downloading the model (36.81 GB of model data plus sm
 
    It sets itself up for your Mac: memory, cache and context length. Qwen4-35B always runs in exact mode.
 
-`pockettitan doctor` shows your memory, your disk speed and the settings it will use. `pockettitan monitor` opens a live
-dashboard. All settings: [docs/USAGE.md](docs/USAGE.md).
+Use `/stats` inside chat to check speed and memory. Chat opens no local server. See [settings and diagnostics](docs/USAGE.md).
 
 On macOS, starting another chat prompts you before loading a second model. Press Enter to cancel, type `keep` to run both or `close PID` with the displayed number to end the previous chat and discard its unsaved conversation.
 
@@ -153,7 +152,7 @@ See [permissions and limits](docs/USAGE.md#standalone-tools).
 ## Use it from apps
 
 `pockettitan serve` starts a server on your Mac only. It speaks the **OpenAI** API (chat and Responses) and the
-**Anthropic** API, with streaming and tool calling. The live dashboard has ready-to-copy setups for each app.
+**Anthropic** API, with streaming and tool calling. See [app setup instructions](docs/USAGE.md#coding-agents).
 
 | Setting | Value |
 |---|---|
@@ -189,7 +188,7 @@ Measured on a MacBook Air M2, 8 GB, internal SSD, with the ISTA-DASLab file used
 
 | What | Result |
 |---|---|
-| Speed | **5.3 tokens/s** with other apps closed (5.29 and 5.30, medians of two 10-minute runs writing code); about 5.0 with a chat app open |
+| Speed | **5.3 tokens/s** with other apps closed (5.29 and 5.30, medians of 60-second windows in two 10-minute fixed code runs); about 5.0 with a chat app open |
 | Memory used by PocketTitan | **about 4 GB**, as macOS counts it (4.17 GB median, 4.21 GB peak over 10 minutes; 1.9 GB always in memory + 1.5 GB cache + working space). Very long prompts, such as those of coding agents, need more while they are read: we are measuring and reducing this |
 | Swap | none with other apps closed (0 pages over 10 minutes) |
 | Read from the SSD | about 158 MB per token |
@@ -198,7 +197,7 @@ Measured on a MacBook Air M2, 8 GB, internal SSD, with the ISTA-DASLab file used
 
 What to keep in mind:
 
-- **Speed depends on the text.** These runs write code after a warm-up. Ten-minute runs on other kinds of text are
+- **Speed depends on the text.** These runs feed a fixed code sequence one token at a time after a warm-up (teacher forcing). In a separate free-generation run with Codex open, PocketTitan decoded at **4.51 tokens/s** and reached the 256-token limit. The 58-token Python request took 7.7 s to the first token after loading. See the [reproduction command](docs/MAC_QUICKSTART.md#4-measure-the-speed-yourself-optional). Ten-minute runs on other kinds of text are
   still to do.
 - **Reading your prompt is slow.** About 19 s for 700 tokens. A long document takes minutes before the first word.
 - **Other apps cost speed.** On 8 GB, an open chat app or browser takes memory: speed drops to about 5.0 tokens/s and
@@ -232,7 +231,7 @@ PocketTitan **combines known techniques** and tunes them for very small memory. 
 
 **Can I run a 35B model on an 8 GB Mac?**
 Yes. PocketTitan runs Qwen4-35B-A3B (15.05 GB of main weights on disk plus a 21.76 GB table) on a MacBook Air M2 with 8 GB, using about 4 GB of memory, at
-5.3 tokens/s. The model is a Mixture of Experts: only 3B of its 35B parameters work on each word, so the engine keeps the
+5.3 tokens/s on the fixed code benchmark. The model is a Mixture of Experts: only 3B of its 35B parameters work on each word, so the engine keeps the
 rest on the SSD and reads the experts it needs, while the GPU works.
 
 **Is the output the same as the original model?**

@@ -61,3 +61,30 @@ with admission() as allowed:
             with cs.admission() as allowed:
                 self.assertTrue(allowed)
             self.assertEqual(kill.call_count, 1)
+
+    def test_terminal_disconnect_while_busy(self):
+        import pty
+        import signal
+        master, slave = pty.openpty()
+        try:
+            child = subprocess.Popen([sys.executable, "-c", """
+import signal, time
+from pockettitan.chat_sessions import terminal_lifetime, admission
+signal.signal(signal.SIGHUP, signal.SIG_IGN)
+with terminal_lifetime(True), admission() as allowed:
+    print(allowed, flush=True)
+    time.sleep(20)
+"""], stdin=slave, stdout=subprocess.PIPE, start_new_session=True, text=True)
+            self.addCleanup(child.stdout.close)
+            self.addCleanup(child.wait, timeout=5)
+            self.addCleanup(child.terminate)
+            self.assertEqual(child.stdout.readline().strip(), "True")
+            os.write(master, b"still typing\n")
+            with self.assertRaises(subprocess.TimeoutExpired):
+                child.wait(timeout=0.15)
+        finally:
+            os.close(slave)
+            os.close(master)
+        self.assertEqual(child.wait(timeout=3), -signal.SIGTERM)
+        with cs.admission() as allowed:
+            self.assertTrue(allowed)

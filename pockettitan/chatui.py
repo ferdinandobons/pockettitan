@@ -16,11 +16,10 @@ DIM, RESET, BOLD, CYAN, YELLOW, RED = "\x1b[2m", "\x1b[0m", "\x1b[1m", "\x1b[36m
 SPIN = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 LABEL = 9  # the label column: "  label    value"
 WARN_FREE_PCT, WARN_CTX = 15, 0.85  # warn under this much free Mac memory, and above this share of the context
-# During one answer, the swap warning shows only when the Mac slows down: when it reads memory back from the disk
-# (pages someone is using), or moves a lot of it there. Moving some idle memory out (common after a load) costs nothing.
+# System-wide swap deltas over a turn. Low free RAM alone is reported only in /stats.
 SWAP_IN_WARN = 32 << 20
 SWAP_OUT_WARN = 256 << 20
-SWAP_POLL_S = 2.0  # how often the answer's swap watch looks
+
 
 
 def eprint(*a, **k):
@@ -231,6 +230,29 @@ class Style:
             value = fit(value, self.width() - len(lab))
         return self.c(colour or DIM, lab) + value
 
+    def startup(self, model, engine):
+        """One title per chat. Leave pipes and non-graphics terminals readable."""
+        model = "".join(c for c in model if c.isprintable())
+        if not self.on or self.width() < 42 or os.environ.get("TERM") == "dumb":
+            return "PocketTitan" + (" / " if len(model) + 14 <= self.width() else "\n") + model
+        lines = [""]
+        if (os.environ.get("TERM_PROGRAM") == "iTerm.app"
+                and not any(os.environ.get(k) for k in ("TMUX", "STY", "SSH_CONNECTION"))):
+            import base64
+            from pathlib import Path
+            try:
+                image = Path(__file__).with_name("titan.png").read_bytes()
+            except OSError:
+                pass
+            else:
+                data = base64.b64encode(image).decode("ascii")
+                lines.append("  \x1b]1337;File=inline=1;height=3;preserveAspectRatio=1:" + data + "\x07")
+        badge = self.c(BOLD + "\x1b[30;43m", "  P O C K E T  T I T A N  ")
+        backend = "MLX · Metal" if engine in ("mlx", "mlx-dense") else "CUDA" if engine == "fast" else ""
+        lines.extend(["  " + badge + ("  " + self.dim(backend) if backend else ""), "",
+                      self.row("model", model, cut=False)])
+        return "\n".join(lines)
+
     def section(self, name):
         return self.c(DIM if name == "Thinking" else BOLD + CYAN, f"[{name}]")
 
@@ -325,59 +347,64 @@ def swap_io():
         return None
 
 
-def swap_slow(a, b):
-    """The swap warning between two swap_io() readings, or None when the swapping does not slow the Mac."""
-    if a is None or b is None:
-        return None
-    sin, sout = b[0] - a[0], b[1] - a[1]
-    if sin >= SWAP_IN_WARN:
-        return (f"the Mac is short of memory and reads {sin / 2**20:.0f} MB back from the disk"
-                " · close other apps to go faster")
-    if sout >= SWAP_OUT_WARN:
-        return (f"the Mac is short of memory and moved {sout / 2**20:.0f} MB to disk"
-                " · close other apps to go faster")
-    return None
-
-
-class SwapWatch:
-    """Watches, during one answer, how much memory the Mac moves to disk; alert() returns the warning once, as soon as
-    the swapping slows the Mac (swap_slow; the main thread shows it at a clean point: not inside a line of the answer)."""
-
-    def __init__(self):
-        self.base, self.now, self.said = swap_io(), None, False
-        self.stop_ = threading.Event()
-        self.th = None
-        if self.base is not None:
-            self.th = threading.Thread(target=self._run, daemon=True)
-            self.th.start()
-
-    def _run(self):
-        while not self.stop_.wait(SWAP_POLL_S):
-            now = swap_io()
-            if now is not None:
-                self.now = now
-
-    def alert(self):
-        t = None if self.said else swap_slow(self.base, self.now)
-        if t:
-            self.said = True
-        return t
-
-    def close(self):
-        self.stop_.set()
-
-
 def warn_line(st, text):
-    """A warning: yellow, whole (the terminal wraps it)."""
-    return st.c(YELLOW, f"  {'warning':<{LABEL}}{text}")
+    return st.c(YELLOW, f"⚠️  {text}")
+
+
+_health = [0.0, None]
+HEALTH_S = 5.0
+
+
+def _run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=2,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _mac_health():
+    d = {}
+    th = _run("pmset", "-g", "therm")
+    if th:
+        lim = re.search(r"CPU_Speed_Limit\s*=\s*(\d+)", th)
+        warn = re.search(r"thermal warning level\s*(?:set to|=|:)?\s*(\d+)", th, re.I)
+        if lim and int(lim.group(1)) < 100:
+            d["thermal"] = "hot"
+        elif warn and int(warn.group(1)) > 0:
+            d["thermal"] = "warm"
+        elif lim or "No thermal warning" in th:
+            d["thermal"] = "normal"
+        if lim:
+            d["cpu_speed_limit"] = int(lim.group(1))
+    b = _run("pmset", "-g", "batt")
+    if b:
+        d["power"] = "battery" if "Battery Power" in b else "plugged in" if "AC Power" in b else None
+        m = re.search(r"(\d+)%", b)
+        d["battery_pct"] = int(m.group(1)) if m else None
+    g = _run("pmset", "-g")
+    m = re.search(r"\blowpowermode\s+(\d)", g) or re.search(r"\bpowermode\s+(\d)", g)
+    if m:
+        d["low_power_mode"] = m.group(1) == "1"
+    return d
 
 
 def machine():
+    """Power and thermal hints for the CLI only."""
+    now = time.monotonic()
+    if _health[1] is not None and now - _health[0] < HEALTH_S:
+        return _health[1]
     try:
-        from pockettitan import monitor
-        return monitor.machine_health()
-    except Exception:  # noqa: BLE001
-        return {}
+        if sys.platform == "darwin":
+            info = _mac_health()
+        else:
+            import psutil
+            bat = psutil.sensors_battery()
+            info = {"power": "plugged in" if bat.power_plugged else "battery"} if bat else {}
+    except Exception:  # diagnostics must not interrupt inference
+        info = {}
+    _health[:] = [now, info]
+    return info
 
 
 def counters(sess):
@@ -507,23 +534,9 @@ def generate(sess, ids, a, st, sampling, think, show_thinking):
     s.set("reading", 0.0)
     shown = False  # the thinking is being printed (show mode)
     t_think = None  # when the thinking started (its length, said when the answer starts)
-    generate.swap_said = False
-    watch = SwapWatch()
-    at_line_start = True  # the last printed answer or shown thinking ended a line: a warning can go there
-    pending = None
     with soft_ctrl_c(st) as flag:
         try:
             for kind, v in sess.stream(ids, a.max_tokens, sampling, cancel=flag.is_set, think=think):
-                pending = pending or watch.alert()
-                if pending and kind != "done":
-                    if not (text or shown):  # waiting (status line): put it above the status line
-                        s.clear()
-                        eprint(warn_line(st, pending))
-                        s.set(s.label, s.frac)
-                        pending = None
-                    elif at_line_start:  # inside the answer: between two of its lines
-                        eprint(warn_line(st, pending))
-                        pending = None
                 if kind == "prefill":
                     if v[0] < v[1]:
                         s.set("reading", v[0] / v[1])
@@ -538,7 +551,6 @@ def generate(sess, ids, a, st, sampling, think, show_thinking):
                             eprint(st.section("Thinking"))
                             shown = flag.inline = True
                         eprint(st.dim(v), end="")
-                        at_line_start = v.endswith("\n")
                     else:
                         if s.label != "thinking" and not text:
                             s.set("thinking")
@@ -554,20 +566,15 @@ def generate(sess, ids, a, st, sampling, think, show_thinking):
                         flag.inline = True
                     text.append(v)
                     writer.write(v)
-                    at_line_start = v.endswith("\n")
                 elif kind == "done":
                     res = v
         finally:
             s.clear()
-            watch.close()
     writer.finish()
     if text or not shown:
         print(flush=True)
     else:
         eprint()  # stopped inside the shown thinking: end its line
-    if pending:  # came when no line ended after it
-        eprint(warn_line(st, pending))
-    generate.swap_said = watch.said
     return "".join(text), "".join(thought), res
 
 
@@ -590,25 +597,29 @@ def footer(sess, r, ctx_used):
     return " · ".join(parts)
 
 
-def warnings(sess, ctx_used, swap0, swap1, swap_said=False):
-    """Plain warnings, only when something is wrong: [(text)]. swap_said: the swap one was shown during the answer."""
-    w = []
-    sw = swap_slow(swap0, swap1)
-    if sw:
-        if not swap_said:
-            w.append(sw)
-    else:
-        fr = free_pct()
-        if fr is not None and fr < WARN_FREE_PCT:
-            w.append(f"the Mac is short of memory ({fr} % free) · close other apps to go faster")
-    h = machine()
-    if h.get("thermal") in ("warm", "hot"):
-        w.append(f"the Mac is {h['thermal']} · answers are slower")
-    if h.get("low_power_mode"):
-        w.append("low power mode is on · answers are slower")
-    if ctx_used >= WARN_CTX * sess.max_ctx:
-        w.append(f"the chat is {100 * ctx_used / max(1, sess.max_ctx):.0f} % full · /new starts a fresh one")
-    return w
+class ChatWarnings:
+    """Show a condition once per episode, after the answer, for this chat only."""
+
+    def __init__(self):
+        self.active = set()
+
+    def update(self, used, limit, start, end):
+        current = {}
+        if start is not None and end is not None:
+            incoming, outgoing = end[0] - start[0], end[1] - start[1]
+            if incoming >= SWAP_IN_WARN or outgoing >= SWAP_OUT_WARN:
+                current["swap"] = "Mac is using swap · close unused apps to free RAM"
+        health = machine()
+        thermal = health.get("thermal")
+        if thermal in ("warm", "hot"):
+            current[thermal] = f"Mac is {thermal} · replies may slow down"
+        if health.get("low_power_mode"):
+            current["power"] = "Low Power Mode is on · replies may slow down"
+        if used >= WARN_CTX * limit:
+            current["context"] = f"Chat is {100 * used / max(1, limit):.0f}% full · /new starts a fresh chat"
+        messages = [msg for key, msg in current.items() if key not in self.active]
+        self.active = set(current)
+        return messages
 
 
 def stats(sess, st, r, before, after, ctx_used):

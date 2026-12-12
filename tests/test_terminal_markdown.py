@@ -67,6 +67,22 @@ class Markdown(unittest.TestCase):
             del engine.file
             self.assertNotIn("MB read per token", render())
 
+    def test_startup(self):
+        st = ui.Style(io.StringIO())
+        self.assertEqual(st.startup("model", "mlx"), "PocketTitan / model")
+        st.on = True
+        with patch.dict("os.environ", {"TERM": "xterm-256color", "TERM_PROGRAM": "Apple_Terminal"}, clear=True):
+            banner = st.startup("Qwen", "mlx")
+            self.assertIn("P O C K E T", banner)
+            self.assertIn("MLX · Metal", banner)
+            self.assertNotIn("1337;", banner)
+            with patch.dict("os.environ", TERM_PROGRAM="iTerm.app"):
+                self.assertIn("1337;File=", st.startup("Qwen", "mlx"))
+                with patch.dict("os.environ", TMUX="1"):
+                    self.assertNotIn("1337;", st.startup("Qwen", "mlx"))
+            with patch.object(st, "width", return_value=32):
+                self.assertEqual(st.startup("Qwen", "mlx"), "PocketTitan / Qwen")
+
     def test_globs(self):
         self.assertEqual(self.render("Use *.txt or *.md"), "Use *.txt or *.md")
 
@@ -100,3 +116,23 @@ class TerminalLayout(unittest.TestCase):
                 self.assertIn("/thinking show|hide", ui.help_text(st))
                 self.assertEqual(st.section("Answer"), "[Answer]")
                 self.assertEqual(st.section("You"), "[You]")
+
+
+class ChatWarningsTest(unittest.TestCase):
+    def test_warning_icon_and_spacing_without_color(self):
+        self.assertEqual(ui.warn_line(ui.Style(io.StringIO()), "Alert"), "⚠️  Alert")
+
+    @patch.object(ui, "machine", return_value={})
+    def test_warn_once_until_recovery(self, machine):
+        alerts = ui.ChatWarnings()
+        low, high = (0, 0), (ui.SWAP_IN_WARN, 0)
+        self.assertFalse(alerts.update(10, 100, low, (1, 0)))
+        self.assertIn("swap", alerts.update(10, 100, low, high)[0])
+        self.assertEqual(alerts.update(10, 100, low, high), [])
+        self.assertIn("85%", alerts.update(85, 100, low, high)[0])
+        self.assertFalse(alerts.update(86, 100, high, high))
+        self.assertEqual(len(alerts.update(87, 100, low, high)), 1)
+        machine.return_value = {"thermal": "warm"}
+        self.assertIn("warm", alerts.update(10, 100, None, None)[0])
+        machine.return_value = {"thermal": "hot"}
+        self.assertIn("hot", alerts.update(10, 100, None, None)[0])

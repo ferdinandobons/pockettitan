@@ -422,7 +422,6 @@ def _pack_problem(p, cfg, engine):
 # macOS counts free + inactive + speculative + purgeable as available and compresses memory under pressure: an 8 GB M2
 # with 3.4-4.5 GB available ran a 1.5 GB cache with no swap growth (E68), which 1.5 GB of margin refused.
 MAC_RAM_MARGIN_GB = 0.75
-LIVE_CHARS = 6000  # prompt and answer text kept for the dashboard (the last characters)
 # E68, 8 GB M2: resident + cache = 3.4 GB of MLX memory (43 %) ran steadily; at 3.9 GB macOS swapped and a run collapsed
 # (1.57 tok/s). "Available" moves with what macOS compresses, so the cache is also capped by this share of the RAM.
 MAC_DENSE_SHARE = 0.85  # a dense model plus its KV cache may take at most this share of the total memory
@@ -1298,34 +1297,7 @@ class Session:
             # the shortest goes first (the cheapest to read again): an agent's main conversation outlives its side requests
             self.parked.remove(min(self.parked, key=lambda p: len(p["fed"])))
 
-    def stream(self, ids, *args, **kw):
-        """_stream, with the prompt and the text so far kept on the engine for the dashboard (`live_text`, local only;
-        POCKETTITAN_LIVE_TEXT=0 turns it off)."""
-        tgt = getattr(self.eng, "e", self.eng)  # the Mac wrapper: telemetry watches the MacEngine inside
-        if os.environ.get("POCKETTITAN_LIVE_TEXT", "1") == "0":
-            yield from self._stream(ids, *args, **kw)
-            return
-        lt = dict(prompt=self.tok.decode(ids[-LIVE_CHARS:])[-LIVE_CHARS:], prompt_tokens=len(ids), read=0,
-                  thinking="", answer="", done=False)
-        tgt.live_text = lt
-        inner = self._stream(ids, *args, **kw)
-        try:
-            for ev in inner:
-                k, v = ev
-                if k == "prefill":
-                    lt["read"] = v[0]
-                elif k == "reasoning":
-                    lt["thinking"] = (lt["thinking"] + v)[-LIVE_CHARS:]
-                elif k == "text":
-                    lt["answer"] = (lt["answer"] + v)[-LIVE_CHARS:]
-                elif k == "done":
-                    lt["done"] = True
-                yield ev
-        finally:
-            inner.close()
-            lt["done"] = True
-
-    def _stream(self, ids, max_tokens=None, sampling=None, stop=(), cancel=lambda: False, think=None):
+    def stream(self, ids, max_tokens=None, sampling=None, stop=(), cancel=lambda: False, think=None):
         """Generator of ("prefill", (done, total)), ("reasoning", str) and ("text", str), then one ("done", Result).
         `cancel()` is polled between tokens. Closing the generator early is safe. `think` (a Think) limits the
         thinking; the thinking is recognised from the prompt (it ends inside <think>) or from a first <think> token."""
