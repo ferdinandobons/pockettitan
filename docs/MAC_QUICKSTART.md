@@ -6,15 +6,29 @@ Already installed PocketTitan? Run `cd ~/PocketTitan` in Terminal and continue w
 
 ## 1. Install
 
+Use the [copyable AI prompt](../README.md#1-install-pockettitan) or run the commands below. The installer adds a user-only shortcut to the project’s private Python environment. It updates `~/.zshrc` for zsh or your Bash login profile. Keep the project folder in place.
+
 ```bash
-git clone https://github.com/ferdinandobons/pockettitan.git ~/PocketTitan
-cd ~/PocketTitan
-sh scripts/install.sh
+git clone https://github.com/ferdinandobons/pockettitan.git ~/PocketTitan &&
+cd ~/PocketTitan &&
+sh scripts/install.sh &&
+export PATH="$HOME/.local/share/pockettitan/bin:$PATH"
 ```
 
-The installer downloads Python packages only. If the diagnostic report ends with `result    ready`, [start a chat](#3-use-it). If it says `platform ready` and you already have the model, [point PocketTitan to your existing folder](../README.md#2-check-whether-the-model-is-ready). Otherwise, continue to step 2. For `NOT ready`, [check the error](#troubleshooting) before proceeding.
+After the platform check, the installer offers to download the model if needed. Type **y** to accept or press Enter to skip. If the final result is `ready`, [start a chat](#3-use-it). If you already have the model elsewhere, [set the model path](../README.md#2-check-whether-the-model-is-ready). For `NOT ready`, [check the error](#troubleshooting) before proceeding.
 
 ## 2. Download the model files (about 37 GB on disk)
+
+**Only needed if you skipped the download or it stopped.** From the project folder, run this command and confirm once. No need to reinstall the app.
+
+```sh
+sh scripts/install.sh model
+```
+
+The installer shows the free space and asks before downloading the model from Hugging Face. It fetches the ISTA-DASLab weights (15.05 GB), Q8_0 n-gram table (21.76 GB) and mlx-community configuration and tokenizer (about 23 MB). It creates `gsq.json` and checks both files. A new download needs 40 GB free. Keep the partial files and their `.ranges.json` records to resume. Noninteractive runs skip the download unless explicitly authorized with `--download-model`.
+
+<details>
+<summary>Manual download and custom configuration</summary>
 
 Run the commands below from the project folder, in order. Check available space on the volume that holds your models.
 
@@ -73,15 +87,17 @@ Verify the local files and check disk speed before starting.
 .venv/bin/pockettitan doctor --model ~/models/Qwen4-35B-A3B-GSQ --disk-test
 ```
 
+</details>
+
 ## 3. Use it
 
-Once the check says `ready`, run the following in a new Terminal window. Replace the final line with `pockettitan --offline` to disable web and file tools. Standard chat can search Bing and open public HTTPS pages automatically. Local file actions require approval.
+Once the check says `ready`, type this in any new Terminal window.
 
 ```sh
-cd ~/PocketTitan
-source .venv/bin/activate
 pockettitan
 ```
+
+Standard chat can search Bing and open public HTTPS pages automatically. Local file actions require approval. Use `pockettitan --offline` to disable web and file tools.
 
 At `[You]`, ask a short question. Use `/stats` for speed, memory and time to first token, `/new` to clear the conversation and `/exit` to quit. The model loads once per session. Reading your first prompt takes additional time.
 
@@ -91,7 +107,7 @@ To connect an app or coding agent, exit chat first and follow [the local server 
 
 ## 4. Measure the speed yourself (optional)
 
-Exit any running chat with `/exit` first. Keep the environment active and run one test at a time from the project folder.
+Exit any running chat with `/exit` first. Run one test at a time from the project folder.
 
 For free generation, this is the exact request used in the short December 12 check. The 256-token cap can interrupt the examples. The CLI reports time to first token after model loading, separately from decode speed.
 
@@ -114,7 +130,8 @@ Keep at least 3 GB free on the SSD. Close other heavy apps for more consistent r
 
 | What you see | What to do |
 |---|---|
-| `command not found: pockettitan` | Run `cd ~/PocketTitan` and `source .venv/bin/activate` in this Terminal window. |
+| The wrong version starts | Run `type -a pockettitan`. An existing shell alias or function can override the shortcut. Use `~/PocketTitan/.venv/bin/pockettitan` directly or update the conflicting alias. |
+| `command not found: pockettitan` | Open a new Terminal window or run `export PATH="$HOME/.local/share/pockettitan/bin:$PATH"`. Check that the project folder has not moved. |
 | `No model found` | Finish step 2 or specify an existing folder with `pockettitan --model /path/to/model-folder`. |
 | Missing GGUF data | Check both paths in `gsq.json`. Resume the corresponding download in step 2, then repeat the model check. |
 | `no configuration fits` | Close memory-heavy apps and try again. |

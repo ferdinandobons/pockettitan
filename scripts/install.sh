@@ -2,7 +2,7 @@
 # PocketTitan installer for macOS on Apple Silicon. Run from the repository folder:
 #   sh scripts/install.sh
 # It checks the machine, creates .venv, installs the package with MLX, then runs the doctor.
-# Nothing is downloaded besides Python packages; no model is downloaded.
+# Model downloads require interactive confirmation or explicit --download-model approval.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -13,6 +13,13 @@ ok() { printf 'ok   %s\n' "$1"; }
 [ "$(uname -m)" = "arm64" ] || fail "an Apple Silicon Mac (M1 or newer) is needed; Intel Macs are not supported"
 ok "Apple Silicon, $(sysctl -n hw.memsize | awk '{printf "%.0f GB", $1/1073741824}') of memory"
 
+[ "$#" -le 1 ] || fail "Use sh scripts/install.sh [model|--download-model]"
+case "${1:-}" in
+  model) [ -x .venv/bin/pockettitan ] || fail "Run sh scripts/install.sh first."
+         exec .venv/bin/python scripts/setup_model.py ;;
+  ""|--download-model) ;;
+  *) fail "Use sh scripts/install.sh [model|--download-model]" ;;
+esac
 PY=""
 for c in python3.13 python3.12 python3; do
   if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then PY="$c"; break; fi
@@ -21,6 +28,7 @@ done
 ok "Python: $PY ($("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])'))"
 
 [ -x .venv/bin/python ] || "$PY" -m venv .venv
+.venv/bin/python -m pip --version >/dev/null 2>&1 || .venv/bin/python -m ensurepip
 .venv/bin/python -m pip install --upgrade pip --quiet
 # Build from current sources only. A previous build/lib can still contain removed modules.
 .venv/bin/python - <<'PYTHON'
@@ -35,17 +43,5 @@ with tempfile.TemporaryDirectory() as tmp:
 PYTHON
 ok "installed"
 
-model=${POCKETTITAN_MODEL:-"$HOME/models/Qwen4-35B-A3B-GSQ"}
-if [ -f "$model/config.json" ]; then
-  .venv/bin/pockettitan doctor --model "$model" --disk-test
-else
-  (unset POCKETTITAN_MODEL; .venv/bin/pockettitan doctor)
-  if [ -n "${POCKETTITAN_MODEL:-}" ]; then
-    printf "Check POCKETTITAN_MODEL or run unset POCKETTITAN_MODEL to use the default folder.\n"
-  fi
-  printf '\nNo model found at %s. No model was downloaded.\n' "$model"
-  printf 'For Qwen4-35B, follow docs/MAC_QUICKSTART.md section 2 (40 GB free required).\n'
-  printf 'Already have a model elsewhere? Use pockettitan --model PATH after activation.\n'
-fi
-printf '\nTo chat after setup, run:\n  source .venv/bin/activate\n  pockettitan\n'
-printf 'Web tools are automatic in interactive GSQ chat. Use pockettitan --offline to disable tools.\n'
+.venv/bin/python scripts/install_command.py
+.venv/bin/python scripts/setup_model.py "$@"

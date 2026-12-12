@@ -40,7 +40,7 @@ pockettitan doctor
 `libcudart` where `pockettitan/cpu_ext.py` does not look, and loading then fails with an import error. Try
 `--no-cpu-experts`, which does not need that library (exact, but without the skip rule and runahead).
 
-**Mac, Apple Silicon.** Run `sh scripts/install.sh` and then `source .venv/bin/activate`. Follow the [Mac quick start](MAC_QUICKSTART.md) for the model.
+**Mac, Apple Silicon.** Run `sh scripts/install.sh`. Once ready, open a new Terminal window and type `pockettitan` from any folder. Confirm the optional model download once to get the weights, n-gram table and tokenizer. Run `sh scripts/install.sh model` to resume. See the [Mac quick start](MAC_QUICKSTART.md).
 
 ## Use
 

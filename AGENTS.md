@@ -18,25 +18,16 @@ yourself when you can; explain each step in one plain sentence. The person may n
 Run `uname -m`. It must print `arm64`. Run `df -h ~` and check there are at least 40 GB free before downloading
 (about 37 GB for the model files, plus 3 GB to keep free).
 
-## 2. Install (one command)
+## 2. Install PocketTitan
 
-From the repository folder (after `git clone https://github.com/ferdinandobons/pockettitan && cd pockettitan`):
-
-```
-sh scripts/install.sh
-source .venv/bin/activate
-```
-
-The script checks Python 3.12+, creates `.venv`, installs the packages and checks the platform with `pockettitan doctor`. It includes a disk test when it finds the model. If
-Python is missing, ask the person to install Python 3.12 from python.org, then run the script again. Activate the
-environment (`source .venv/bin/activate`) in every new terminal.
+Reuse the checkout if present. Otherwise clone `https://github.com/ferdinandobons/pockettitan.git` into `~/PocketTitan`. Work from the repository folder. Check for an existing model in `~/models/Qwen4-35B-A3B-GSQ` or `POCKETTITAN_MODEL`. Explain that setup creates a private environment and adds a user-only command directory to the zsh or Bash profile. No global Python changes are needed.
 
 ## 3. Download Qwen4-35B (ask first)
 
-Follow **docs/MAC_QUICKSTART.md, section 2**, exactly: three `bench/gguf_fetch.py` commands download only the parts of
-the ISTA-DASLab files that the engine uses (15.05 GB main + 21.76 GB table; they resume if interrupted), then one `hf download` fetches the
-small description files (about 23 MB) and a `gsq.json` file tells PocketTitan where the model files are. The model
-folder is `~/models/Qwen4-35B-A3B-GSQ`.
+- With an existing model, run `sh scripts/install.sh` to install dependencies and check the files.
+- If missing, explain the Hugging Face download (ISTA-DASLab weights 15.05 GB, Q8_0 n-gram table 21.76 GB, mlx-community metadata about 23 MB). Ask explicitly before downloading. Only after approval run `sh scripts/install.sh --download-model`. To install just the tool with no prompt, use `sh scripts/install.sh </dev/null`.
+- Check the final result. Only `ready` confirms model setup. Use [the Mac quick start](docs/MAC_QUICKSTART.md) for recovery. Never change system settings or install packages into global Python.
+- Verify `pockettitan --version` and `pockettitan doctor --model ~/models/Qwen4-35B-A3B-GSQ` from outside the checkout in a fresh interactive login shell. Substitute the custom model path if set. No activation is needed.
 
 ## 4. First answer, then daily use
 

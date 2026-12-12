@@ -126,13 +126,39 @@
 <p class="note">PocketTitan reached 4.51 tok/s in one separate free-generation run (58 input tokens, 256 output tokens, thinking off, Codex open). These figures come from different machines and workloads. ¹ the authors' own numbers, not reproduced by us. ² measured by us on a PC with 8 GiB.</p>
 
 <h2 id="start">Quick start</h2>
-<p>An Apple Silicon Mac, Python 3.12 or newer, at least 40 GB of free disk before downloading. The easy way: open Claude Code, Codex or Cursor in an empty folder and ask it to <i>"install PocketTitan from https://github.com/ferdinandobons/pockettitan, read AGENTS.md and follow it"</i>. By hand:</p>
-<pre><code>git clone https://github.com/ferdinandobons/pockettitan &amp;&amp; cd pockettitan
-sh scripts/install.sh &amp;&amp; source .venv/bin/activate
-# download Qwen4-35B: docs/MAC_QUICKSTART.md
-pockettitan   # web tools enabled
-pockettitan --offline   # no web or file tools
-pockettitan serve --model ~/models/Qwen4-35B-A3B-GSQ   # OpenAI + Anthropic APIs for your apps</code></pre>
+<p>Use an Apple Silicon Mac with Git, Python 3.12 or newer and 40 GB free for a new model. Choose one installation method.</p>
+<h3>With an AI assistant</h3>
+<p>Paste this into Codex, Claude Code or Cursor on your Mac.</p>
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere"><code id="install-prompt">Install PocketTitan on my Mac from https://github.com/ferdinandobons/pockettitan.
+Reuse my checkout and model files if available. Follow AGENTS.md.
+Check disk space and ask before downloading Qwen4 and its n-gram table
+from Hugging Face (ISTA-DASLab, about 37 GB including tokenizer files).
+After I agree, use sh scripts/install.sh --download-model.
+Verify the model with doctor and check that pockettitan works in a new
+Terminal window outside the project. Tell me how to start a chat.</code></pre>
+<button class="btn" type="button" id="copy-install" aria-live="polite">Copy prompt</button>
+<script>
+document.getElementById("copy-install").addEventListener("click", async function () {
+  const block = document.getElementById("install-prompt");
+  try {
+    await navigator.clipboard.writeText(block.textContent);
+    this.textContent = "Copied!";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(block);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    this.textContent = "Selected · press ⌘C";
+  }
+});
+</script>
+<h3>Manually</h3>
+<p>Run these commands in Terminal and type <b>y</b> to accept the model download. Setup adds a shortcut to your shell profile.</p>
+<pre><code>git clone https://github.com/ferdinandobons/pockettitan.git ~/PocketTitan &amp;&amp;
+cd ~/PocketTitan &amp;&amp;
+sh scripts/install.sh</code></pre>
+<p>Once you see <b>ready</b>, open a new Terminal window in any folder. Type <code>pockettitan</code> to chat or <code>pockettitan --offline</code> to disable web and file tools.</p>
 <p>The server works with chat apps, scripts and coding agents (Claude Code, Codex CLI, OpenCode, Cline, Zed and more). Setup for each one: <a href="https://github.com/ferdinandobons/pockettitan/blob/main/docs/USAGE.md">docs/USAGE.md</a>.</p>
 
 <h2 id="faq">FAQ</h2>

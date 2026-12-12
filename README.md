@@ -25,13 +25,30 @@ You need an **Apple Silicon Mac** (M1 or newer), Git and [Python 3.12 or newer](
 
 ### 1. Install PocketTitan
 
-Open Terminal and run this once. The installer creates a Python environment inside the project, installs the dependencies and checks your Mac. It does **not** download model weights.
+Choose one method. Both keep Python dependencies inside the project and register only the `pockettitan` command for your user account. Keep the project folder in place. The installer adds one PATH line to your zsh or Bash login profile.
+
+**With an AI assistant** · Copy this prompt into Codex, Claude Code or Cursor on your Mac.
+
+```text
+Install PocketTitan on my Mac from https://github.com/ferdinandobons/pockettitan.
+Reuse my checkout and model files if available. Follow AGENTS.md.
+Check disk space and ask before downloading Qwen4 and its n-gram table
+from Hugging Face (ISTA-DASLab, about 37 GB including tokenizer files).
+After I agree, use sh scripts/install.sh --download-model.
+Verify the model with doctor and check that pockettitan works in a new
+Terminal window outside the project. Tell me how to start a chat.
+```
+
+**Manually** · Open Terminal and run this once. Type **y** to download the weights, n-gram table and tokenizer together. Press Enter to skip. The installer checks existing models locally.
 
 ```sh
-git clone https://github.com/ferdinandobons/pockettitan.git ~/PocketTitan
-cd ~/PocketTitan
-sh scripts/install.sh
+git clone https://github.com/ferdinandobons/pockettitan.git ~/PocketTitan &&
+cd ~/PocketTitan &&
+sh scripts/install.sh &&
+export PATH="$HOME/.local/share/pockettitan/bin:$PATH"
 ```
+
+Skipped the download or lost your connection? Run `sh scripts/install.sh model` in the project folder to resume without reinstalling.
 
 Already cloned the repository? Run `sh scripts/install.sh` from your existing project folder and use that folder in place of `~/PocketTitan` below. If installation stops before printing a result, fix the reported error and run the installer again.
 
@@ -61,26 +78,15 @@ export POCKETTITAN_MODEL="/path/to/model-folder"
 
 Standard chat can send searches to Bing and open public HTTPS pages automatically. Local file actions require approval. For a private chat without web or file tools, replace the last line with **`pockettitan --offline`**.
 
-Run these commands now and whenever you open a new Terminal window.
+Once the check says `ready`, open Terminal in any folder and run this command. No environment activation is needed.
 
 ```sh
-cd ~/PocketTitan
-source .venv/bin/activate
 pockettitan
 ```
 
 When you see `[You]`, try **Explain why the sky is blue in two sentences.** Type `/stats` to see speed and memory, `/help` for commands or `/exit` to quit. The first reply can take longer while the model reads the prompt.
 
 To connect an app instead, see [Use it from apps](#use-it-from-apps).
-
-<details>
-<summary>Prefer help from a coding assistant?</summary>
-
-Paste this into Claude Code, Codex or Cursor on your Mac.
-
-> Install PocketTitan from https://github.com/ferdinandobons/pockettitan on this Mac. Clone it, then read AGENTS.md and follow it step by step. Ask me before downloading any model, and tell me its size.
-
-</details>
 
 ### Upgrade or uninstall
 
@@ -89,13 +95,12 @@ For an existing clean checkout on `main`, exit chat, stop any running server and
 ```sh
 git pull --ff-only
 sh scripts/install.sh
-source .venv/bin/activate
-pockettitan --version
+.venv/bin/pockettitan --version
 ```
 
 If you are upgrading from v0.1.0, use `pockettitan` in place of `pockettitan chat`. The dashboard and `monitor` command have been removed. The local API server accepts larger connection bursts and still runs one generation at a time.
 
-To uninstall the package from this project environment, run `.venv/bin/python -m pip uninstall pockettitan`. This leaves the model files, project folder and your data in `~/.pockettitan` intact.
+To uninstall the package from this project environment, run `.venv/bin/python -m pip uninstall pockettitan`. To remove the shortcut, remove the `# PocketTitan` PATH line from your shell profile and the `~/.local/share/pockettitan/bin/pockettitan` symlink. This leaves the model files, project folder and your data in `~/.pockettitan` intact.
 
 ## What makes PocketTitan different
 

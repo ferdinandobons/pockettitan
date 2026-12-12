@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import tempfile
@@ -56,7 +57,13 @@ def main():
     p.add_argument("dest")
     p.add_argument("--tensors", default=r"_exps\.weight$")
     p.add_argument("--header_mb", type=int, default=64)
+    p.add_argument("--reserve-gb", type=int, default=0)
     a = p.parse_args()
+
+    def ensure_space(count):
+        if a.reserve_gb and shutil.disk_usage(path.parent).free < count + a.reserve_gb * 10**9:
+            sys.exit(f"Not enough free space to keep {a.reserve_gb} GB available. Free space and resume.")
+
     url = f"https://huggingface.co/{a.repo}/resolve/main/{a.fname}"
     dest = Path(a.dest)
     path = dest / a.fname
@@ -85,6 +92,7 @@ def main():
             os.ftruncate(f, size)
         head = (0, min(size, a.header_mb << 20))
         if head not in done:
+            ensure_space(head[1])
             fetch(url, *head, f)
             done.add(head)
             save_ranges(state_p, done)
@@ -103,6 +111,7 @@ def main():
         t0, got = time.time(), 0
         for s, e in todo:
             for attempt in range(5):
+                ensure_space(e - s)
                 try:
                     fetch(url, s, e, f)
                     break

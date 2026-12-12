@@ -51,3 +51,15 @@ class Download(unittest.TestCase):
             self.assertEqual(target.read_bytes()[4:], blob[4:])
             fetcher.main()
             self.assertEqual(len(calls), 1)
+
+    def test_reserve_before_first_range(self):
+        with tempfile.TemporaryDirectory() as d:
+            headers = io.BytesIO()
+            headers.headers = {"Content-Length": "1048576"}
+            args = ["gguf_fetch.py", "repo", "model.gguf", d, "--reserve-gb", "3"]
+            with (patch.object(sys, "argv", args), patch.object(fetcher, "fetch") as transfer,
+                  patch.object(fetcher.urllib.request, "urlopen", return_value=headers),
+                  patch.object(fetcher.shutil, "disk_usage", return_value=SimpleNamespace(free=3_000_000_001)),
+                  self.assertRaisesRegex(SystemExit, "free space")):
+                fetcher.main()
+            transfer.assert_not_called()
