@@ -7,7 +7,7 @@ authors:
     given-names: Ferdinando
 type: software
 license: MIT
-version: 0.2.0
+version: 0.3.0
 date-released: 2026-12-12
 repository-code: "https://github.com/ferdinandobons/pockettitan"
 url: "https://ferdinandobons.github.io/pockettitan/"

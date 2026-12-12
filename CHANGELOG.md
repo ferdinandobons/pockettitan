@@ -1,5 +1,28 @@
 # Changelog
 
+## [v0.3.0](https://github.com/ferdinandobons/pockettitan/releases/tag/v0.3.0) · 2026-12-12 · Pre-release
+
+### Guided setup on Apple Silicon
+
+You can now run `pockettitan` from any folder in a new Terminal window. The installer keeps Python dependencies inside the project and adds the PocketTitan command directory to your zsh or Bash profile. Keep the project folder in place.
+
+#### Install or update
+
+On an Apple Silicon Mac with Git and Python 3.12+, follow the [manual steps or copy the AI setup prompt](https://github.com/ferdinandobons/pockettitan/blob/v0.3.0/README.md#1-install-pockettitan).
+
+To update a clean checkout on main, run these commands inside the project folder.
+
+```sh
+git pull --ff-only
+sh scripts/install.sh
+```
+
+The installer reuses existing model files. For a new download, allow 40 GB of free space. After confirmation, setup fetches the Qwen4-35B-A3B weights, Q8_0 n-gram table and tokenizer from ISTA-DASLab on Hugging Face (about 37 GB). The source archives do not include the model. To resume an interrupted download, run `sh scripts/install.sh model`.
+
+Open a new Terminal window and run `pockettitan doctor` to check readiness. Start with `pockettitan` or use `pockettitan --offline` to disable web and file tools.
+
+This pre-release changes installation and download handling. Model quantization and inference behavior are unchanged.
+
 ## [v0.2.0](https://github.com/ferdinandobons/pockettitan/releases/tag/v0.2.0) · 2026-12-12 · Pre-release
 
 ### Faster startup on an 8 GB Mac
