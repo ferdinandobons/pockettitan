@@ -1310,6 +1310,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    # Allow a burst of generation requests plus probes to connect before application admission.
+    request_queue_size = max(ThreadingHTTPServer.request_queue_size, 2 * (MAX_WAITING + 1))
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # on Windows it would let two servers share one port
 

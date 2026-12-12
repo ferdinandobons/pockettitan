@@ -1270,6 +1270,9 @@ class ServerTest(unittest.TestCase):
         self.assertNotIn("[DONE]", d)
         self.assertEqual(self.chat()[0], 200)
 
+    def test_listener_has_room_for_generation_queue_and_probes(self):
+        self.assertGreaterEqual(cli.Server.request_queue_size, cli.MAX_WAITING + 2)
+
     def test_one_at_a_time_on_one_thread(self):
         self.start("hello", delay=0.01)
         out, ts = [], []

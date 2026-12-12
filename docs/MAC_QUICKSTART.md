@@ -85,7 +85,7 @@ pockettitan
 
 At `[You]`, ask a short question. Use `/stats` for speed, memory and time to first token, `/new` to clear the conversation and `/exit` to quit. The model loads once per session. Reading your first prompt takes additional time.
 
-On the test MacBook Air M2 with 8 GB, the automatic plan selected a 1.5 GB expert cache and a 16,384-token context. Loading took 23–24 seconds in two earlier sessions. Other apps can affect both load time and generation speed.
+On the test MacBook Air M2 with 8 GB, the automatic plan selected a 1.5 GB expert cache and a 16,384-token context. Two offline launches with the updated loader took 13.1 and 13.2 seconds to reach the input prompt. These measurements used the default model folder with the saved expert profile disabled. Other apps can affect both load time and generation speed.
 
 To connect an app or coding agent, exit chat first and follow [the local server instructions](../README.md#use-it-from-apps).
 

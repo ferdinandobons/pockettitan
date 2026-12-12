@@ -82,7 +82,24 @@ Paste this into Claude Code, Codex or Cursor on your Mac.
 
 </details>
 
+### Upgrade or uninstall
+
+For an existing clean checkout on `main`, exit chat, stop any running server and run these commands from the project folder. Existing model files can be reused.
+
+```sh
+git pull --ff-only
+sh scripts/install.sh
+source .venv/bin/activate
+pockettitan --version
+```
+
+If you are upgrading from v0.1.0, use `pockettitan` in place of `pockettitan chat`. The dashboard and `monitor` command have been removed. The local API server accepts larger connection bursts and still runs one generation at a time.
+
+To uninstall the package from this project environment, run `.venv/bin/python -m pip uninstall pockettitan`. This leaves the model files, project folder and your data in `~/.pockettitan` intact.
+
 ## What makes PocketTitan different
+
+On one MacBook Air M2 with 8 GB, two offline launches averaged **13.1 seconds to the input prompt**, compared with 24.6 seconds for two alternating runs with the previous loader. The new loader avoids decoding unused tokenizer metadata with gguf 0.19.0 and packs dense 4-bit and 8-bit values directly. Both versions used the same weights. System swap writes were higher in aggregate on the new loader runs. This comparison measures startup only.
 
 PocketTitan combines three techniques to run the published Qwen4 weights on an 8 GB Mac.
 
