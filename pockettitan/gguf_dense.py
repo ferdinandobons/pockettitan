@@ -66,7 +66,8 @@ def parts_of(kind, raw, rows, cols):
     Q8_0 d [rows, cols/32] (dmin, sc, m None); K quants d, dmin [rows, cols/256], sc, m [rows, cols/256, 8]."""
     if kind == "Q8_0":
         b = raw.reshape(rows, cols // 32, 34)
-        q = (b[..., 2:].view(np.int8).astype(np.int16) + 128).astype(np.uint8)
+        # Bias signed bytes by 128 without a temporary int16 matrix.
+        q = b[..., 2:] ^ np.uint8(128)
         return q.reshape(rows, cols), 8, _f16(b[..., 0:2]), None, None, None
     nb = cols // 256
     if kind == "Q4_K":
@@ -99,8 +100,16 @@ def affine_of(kind, raw, rows, cols):
 
 
 def pack(q, bits):
-    """uint8 [rows, cols] values < 2**bits -> MLX's little-endian bit stream as uint32 [rows, cols bits / 32]."""
+    """uint8 [rows, cols] values < 2**bits -> MLX's little-endian bit stream as uint32 [rows, cols bits / 32].
+    The 8-bit result may share storage with q. Treat both as immutable."""
     rows, cols = q.shape
+    if bits == 8:
+        # The byte stream is already packed. Slices may start at an unaligned address.
+        return np.require(np.ascontiguousarray(q).view(np.uint32), requirements=["A"])
+    if bits == 4:
+        # Adjacent values in MLX order, after the GGUF sub-block permutation.
+        pairs = q[:, ::2] | (q[:, 1::2] << 4)
+        return np.ascontiguousarray(pairs).view(np.uint32)
     b = ((q[..., None] >> np.arange(bits, dtype=np.uint8)) & 1).astype(np.uint8).reshape(rows, cols * bits)
     return np.packbits(b, axis=1, bitorder="little").view(np.uint32)
 

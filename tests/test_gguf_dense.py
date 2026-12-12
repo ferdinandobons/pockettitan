@@ -28,6 +28,27 @@ def random_rows(kind, rows, cols, seed=0):
 
 @unittest.skipIf(gd is None, "needs MLX and gguf-py")
 class Repack(unittest.TestCase):
+    def test_pack_bit_order_and_strides(self):
+        for bits in (4, 5, 8):
+            full = np.arange(512, dtype=np.uint8).reshape(4, 128) & ((1 << bits) - 1)
+            for q in (full, full[:, ::2], full[:, ::-1], full[:, 1:65], full[::-1], full[:0]):
+                with self.subTest(bits=bits, strides=q.strides, shape=q.shape):
+                    ref = np.packbits(((q[..., None] >> np.arange(bits)) & 1).astype(np.uint8)
+                                      .reshape(len(q), q.shape[1]*bits), axis=1, bitorder="little")
+                    actual = gd.pack(q, bits)
+                    self.assertTrue(actual.flags.c_contiguous)
+                    self.assertTrue(actual.flags.aligned)
+                    np.testing.assert_array_equal(actual, ref.view(np.uint32))
+
+    def test_all_q8_codes(self):
+        raw = np.zeros((8, 34), dtype=np.uint8)
+        raw[:, 2:] = np.arange(256, dtype=np.uint8).reshape(8, 32)
+        original = raw.copy()
+        q, bits, *_ = gd.parts_of("Q8_0", raw, 8, 32)
+        self.assertEqual(bits, 8)
+        np.testing.assert_array_equal(q, (raw[:, 2:].view(np.int8).astype(np.int16)+128).astype(np.uint8))
+        np.testing.assert_array_equal(raw, original)
+
     def test_promote_affine(self):
         x = mx.random.normal((3, 512), key=mx.random.key(42))
         for kind in BB:
